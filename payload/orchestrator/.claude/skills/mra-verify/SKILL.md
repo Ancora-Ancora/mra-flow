@@ -27,10 +27,11 @@ Prove the change does what its specs say, in each touched repo and across the co
    Do not add `--deps discovered-from:<epic>`: `--parent` already links the epic, and bd rejects a second dependency on the same issue.
    A Plan check mismatch is filed with the label `plan-drift` instead of `repo:<key>` (add `repo:<key>` only when the task names one): `-l plan-drift,verify`.
 9. Record the outcome: `bd update <epic> --append-notes "verify <date>: PASS|FAIL, <n> bugs, qa-ui: <result>, <commands run>"` and `bd update <epic> --set-metadata models="<existing value>; verify=<model>; qa-ui=<model>"` (append to what build recorded; see *Record* in `.mra-flow/docs/agents/model-display.md`).
-10. End with a pass/fail table per check, then the next command: `/mra-update <change-id>` if `plan-drift` bugs are open (reconcile the plan before fixing code), else `/mra-fix <change-id>` if bugs are open, else `/mra-archive <change-id>`.
+10. End with a pass/fail table per check; then the `Roadmap impact:` lines, if a finding is work of its own rather than a bug of this change (record each on the epic, *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md`), with their `/mra-roadmap` prompt; then the next command: `/mra-update <change-id>` if `plan-drift` bugs are open (reconcile the plan before fixing code), else `/mra-fix <change-id>` if bugs are open, else `/mra-archive <change-id>`.
 
 ## Rules
 
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
+- **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.
 - Do not fix anything here; report and file.
 - "Should pass" is not evidence: run it.

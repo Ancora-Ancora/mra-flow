@@ -57,6 +57,7 @@ Bugs (`-t bug`) are never part of the check: they live only in beads. Every mism
 ## Rules
 
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
+- **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.
 - `tasks.md` checkboxes stay unticked; beads holds live status.
 - Task numbers are stable once tracked: never renumber a task, never reuse the number of a removed one.
 - A task missing its `[<key>]` tag, or naming a key not declared in `mra-flow.toml`: stop and ask, do not guess the repo.

@@ -228,23 +228,49 @@ class RoadmapTest(unittest.TestCase):
         # The close summary alone is lost on /clear: the grill appends its
         # roadmap impact to the slice epic, and revise reads it from there.
         rule = ROADMAP.read_text(encoding="utf-8")
-        self.assertIn("\n## Roadmap impact from a grill\n", rule)
-        note = '--append-notes "Roadmap impact (grill <YYYY-MM-DD>): <finding>; <finding>"'
+        self.assertIn("\n## Roadmap impact\n", rule)
+        note = '--append-notes "Roadmap impact (<phase> <YYYY-MM-DD>): <kind>: <finding>; <kind>: <finding>"'
         self.assertIn(note, rule)
-        self.assertIn('--notes-contains "Roadmap impact (grill"', rule)
-        self.assertIn("processed roadmap impact (grill <YYYY-MM-DD>)", rule)
+        self.assertIn('--notes-contains "Roadmap impact (" --all', rule)
+        self.assertIn("processed roadmap impact (<phase> <YYYY-MM-DD>)", rule)
         grill = self.skill("mra-grill")
-        self.assertIn("*Roadmap impact from a grill*", grill)
+        self.assertIn("*Roadmap impact* in `.mra-flow/docs/agents/roadmap.md`", grill)
+        self.assertIn("(phase `grill`)", grill)
         self.assertIn("--append-notes", grill)
         self.assertIn("Never edit a roadmap", grill)
         self.assertIn("`/mra-roadmap <initiative>`", grill)
         roadmap = self.skill("mra-roadmap")
-        self.assertIn("*Roadmap impact from a grill*", roadmap)
+        self.assertIn("*Roadmap impact* in `.mra-flow/docs/agents/roadmap.md`", roadmap)
         self.assertIn("unprocessed impact notes", roadmap)
         self.assertIn("each finding", roadmap)
-        self.assertIn("processed roadmap impact (grill", roadmap)
+        self.assertIn("processed roadmap impact (<phase> <date>)", roadmap)
+        self.assertIn("unprocessed roadmap impact notes on any epic", roadmap)
+        self.assertNotIn("Roadmap impact from a grill", rule + grill + roadmap)
+
+    def test_every_phase_records_and_recommends_roadmap_impact(self):
+        # Work that deserves its own slice can surface in any phase: each one
+        # records it on the epic and recommends /mra-roadmap with a ready
+        # prompt; only /mra-roadmap creates the epic.
+        rule = ROADMAP.read_text(encoding="utf-8")
+        for kind in ("**new slice**", "**larger**", "**dependency**", "**not needed**"):
+            self.assertIn(kind, rule)
+        self.assertIn("`/mra-roadmap <topic: what the new work delivers, repos; found in <change-id> (<phase>)>`", rule)
+        self.assertIn("| every other phase |", rule)
+        phases = ("mra-propose", "mra-track", "mra-build", "mra-verify", "mra-qa-ui", "mra-fix",
+                  "mra-update", "mra-hotfix", "mra-archive", "mra-prototype")
+        for name in phases:
+            text = self.skill(name)
+            self.assertIn("- **Roadmap impact.**", text, name)
+            self.assertIn("*Roadmap impact* in `.mra-flow/docs/agents/roadmap.md`", text, name)
+            self.assertIn("never create its epic", text, name)
+        for name in ("mra-build", "mra-verify", "mra-fix"):
+            self.assertIn("`Roadmap impact:` lines", self.skill(name), name)
+        self.assertIn("**Follow-ups**, for a slice", self.skill("mra-archive"))
+        claude = (PAYLOAD / "orchestrator" / ".mra-flow" / "CLAUDE.md").read_text(encoding="utf-8")
+        self.assertIn("*Roadmap impact* in `.mra-flow/docs/agents/roadmap.md`", claude)
         diagram = (PAYLOAD / "orchestrator" / ".mra-flow" / "docs" / "mra-flow.md").read_text(encoding="utf-8")
-        self.assertIn("roadmap impact (slice epic notes)", diagram)
+        self.assertIn('propose & build & verify & fix & update & hotfix -. "roadmap impact (epic notes)" .-> roadmap', diagram)
+        self.assertIn('grill -. "roadmap impact (epic notes), topic too large" .-> roadmap', diagram)
 
     def test_late_phases_recommend_retro_once(self):
         rule = ROADMAP.read_text(encoding="utf-8")

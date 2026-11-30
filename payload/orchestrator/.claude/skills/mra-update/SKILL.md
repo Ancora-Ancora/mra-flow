@@ -23,10 +23,11 @@ Revise the change's artifacts, then reconcile the work already tracked or built 
    - changed dependencies → `bd dep add` / `bd dep remove`;
    - finally, run the *Plan check* of `/mra-track`: it must report no mismatch. Close each open `plan-drift` bug of the epic it no longer reports: `bd close <id> --reason "reconciled by update: ..."`.
 6. If `openspec/changes/<change-id>/plan.md` exists, flag the plan tasks the revision makes stale; the plan is updated in `/mra-build` before more work runs.
-7. End with a summary of artifact changes, beads changes, and the next command for the phase the change is in.
+7. End with a summary of artifact changes, beads changes, and the next command for the phase the change is in. A revision that adds work with value of its own, grows the change past its range or adds a dependency on another slice is a roadmap impact: record it as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says and add its `Roadmap impact:` lines and `/mra-roadmap` prompt to the summary.
 
 ## Rules
 
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
+- **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.
 - Never edit code here.
 - Never tick `tasks.md` checkboxes here; beads holds live status.

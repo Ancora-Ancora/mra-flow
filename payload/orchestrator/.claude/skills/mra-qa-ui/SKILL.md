@@ -34,6 +34,7 @@ Check what the user sees on the screens the change touches, in three levels orde
      ```bash
      bd create "<finding>" -t bug -p <0-3> -l repo:<key>,qa-ui,needs-triage --deps discovered-from:<epic> -d "<same evidence>"
      ```
+     When fixing it is an effort of its own (a screen or flow to rework, not a defect), it is also a `new slice` roadmap impact: record it as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says and report it with the result.
    Priority: 0 crash, blank page or data loss; 1 a spec scenario fails or a flow is blocked; 2 wrong state or message, console error, failed request, a screen that departs from its accepted prototype; 3 cosmetic.
 10. **Result:** `qa-ui: PASS | FAIL (<n> bugs) | SKIPPED (<reason>)`, with the levels run and their commands. Run by `/mra-verify`: hand it back to verify's report and note. Run alone: `bd update <epic> --append-notes "qa-ui <date>: <result>, <commands>"`, then the next command: `/mra-fix <change-id>` if bugs are open, else `/mra-verify <change-id>`.
 
@@ -70,6 +71,7 @@ Check what the user sees on the screens the change touches, in three levels orde
 ## Rules
 
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
+- **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.
 - Do not fix anything here; report and file. A fix goes through `/mra-fix`, test first.
 - A page "looks fine" is not evidence: the smoke summary or a saved screenshot is.
 - Level 3 runs only where level 2 cannot settle it; never browse every page interactively.

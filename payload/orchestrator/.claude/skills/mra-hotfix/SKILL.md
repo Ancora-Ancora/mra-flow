@@ -34,7 +34,7 @@ One bug, one cycle: track, isolate, diagnose, fix test-first, verify, integrate.
 8. **Close:** `bd close <id> --reason "<root cause + fix>; <repo>: <sha/PR>"`, then `bd update <id> --set-metadata models="<role>=<model>; ..."` (see *Record* in `.mra-flow/docs/agents/model-display.md`).
 9. **Notify active changes.** For each integrated repo, list its `change/*` worktrees (`git -C <path> worktree list`). For each such change, find its epic (`bd list -t epic -l openspec:<change-id>`) and append: `bd update <epic> --append-notes "hotfix <id> merged into <repo> main <sha>: merge main into change/<change-id> before /mra-verify"`. Leave the change branches untouched.
 10. **Spec drift check.** The fix just changed code behind `<capability>`'s main spec. Recommend `/mra-drift <capability>` to confirm the spec still matches after the fix; the user decides whether to run it now or later.
-11. End with a summary: root cause, fix, verify evidence, integration per repo, epics notified.
+11. End with a summary: root cause, fix, verify evidence, integration per repo, epics notified, and the roadmap impact, if the bug showed work of its own (a redesign, a missing capability): recorded on the epic of the change the bug belongs to, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says, with its `/mra-roadmap` prompt.
 
 ## Escalate
 
@@ -47,5 +47,6 @@ The spec is wrong or silent, so the fix needs new behaviour: stop before any fix
 ## Rules
 
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
+- **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.
 - No fix without a reproducing test.
 - Code goes only to the hotfix worktrees, never to a code repo's main branch.
