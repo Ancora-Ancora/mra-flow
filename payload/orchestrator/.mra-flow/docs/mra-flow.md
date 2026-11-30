@@ -148,7 +148,7 @@ flowchart TB
     end
     subgraph TR["<b class='t'>/mra-track</b>"]
         direction TB
-        tr["<b class='t'>/mra-track</b>"]:::phase --> tr1["bd create<br/>epic (or promote the slice epic) + 1 issue per task"]:::bd
+        tr["<b class='t'>/mra-track</b>"]:::phase --> tr1["bd create<br/>epic (or promote the slice epic) + 1 issue per task, each with --estimate"]:::bd
         tr1 --> tr2["bd dep add"]:::bd
         tr2 --> tr3["bd dep cycles · bd ready · plan check"]:::bd
         tr3 --> trA["beads epic openspec:#lt;id#gt;<br/>repo:#lt;key#gt; labels · task=X.Y metadata"]:::art
@@ -182,7 +182,7 @@ flowchart TB
         bu2 --> bu3["superpowers:subagent-driven-development"]:::sp
         bu3 --> bu4["implementer subagent<br/>+ superpowers:test-driven-development"]:::sub
         bu4 --> bu5["reviewer subagent"]:::sub
-        bu3 -. per task .-> bu6["bd claim · bd close<br/>progress bars: closed/total children · current task (estimated)"]:::bd
+        bu3 -. per task .-> bu6["bd claim · bd close<br/>progress bars: closed/total children · current task (estimated) · hours left from task estimates"]:::bd
         bu3 -. spec gap .-> bu7["<b class='t'>/mra-update</b><br/><span class='bos'>OpenSpec</span><span class='bmp'>mattpocock</span><span class='bcu'>custom</span>"]:::striped
         bu5 --> bu8["final review per repo<br/>findings: bd create bug (epic) · needs-triage (outside)"]:::bd
         bu8 --> bu9["SDD rulings → epic notes"]:::bd
