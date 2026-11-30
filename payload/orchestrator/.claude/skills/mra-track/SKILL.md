@@ -12,7 +12,7 @@ Turn `openspec/changes/<change-id>/tasks.md` into a beads epic with one child is
 ## Steps
 
 1. Preconditions: `openspec validate <change-id> --strict` passes. Stop and report if not.
-2. **Idempotency.** `bd list -t epic -l openspec:<change-id> --all --json`. If an epic exists, list its children (`bd children <epic> --json`) and only create what is missing, matching tasks to children by their `task` metadata (`X.Y`), never by title; never duplicate. A child with metadata `dropped` was removed by `/mra-update`: never recreate it.
+2. **Idempotency.** `bd list -t epic -l openspec:<change-id> --all --json`. If an epic exists, list its children (`bd children <epic> --json`) and only create what is missing (an open `-t task` child without `estimated_minutes` gets its estimate, *Task estimates* below), matching tasks to children by their `task` metadata (`X.Y`), never by title; never duplicate. A child with metadata `dropped` was removed by `/mra-update`: never recreate it.
 3. Create the epic. If the change id is a slice of a roadmap (`.mra-flow/docs/agents/roadmap.md`, *Finding the slice of a change*) and its slice epic exists, promote it instead, as *Promotion* in that file says, then set the row's Status to `in progress` and its Epic, and its start: `.mra-flow/bin/mra-effort record <initiative> <change-id> --start "<start>"`, with `<start>` from `.mra-flow/bin/mra-effort measure <change-id> --json` (its grill, usually; plus `--alias <grill topic>` when the grill did not name the change). Otherwise:
    ```bash
    bd create "<change-id>: <proposal title>" -t epic -l openspec:<change-id> \
@@ -22,13 +22,27 @@ Turn `openspec/changes/<change-id>/tasks.md` into a beads epic with one child is
    ```bash
    bd create "X.Y <summary>" -t task --parent <epic> -l repo:<key> \
      -d "<full text>" --acceptance "<verification stated in the task; Covers: lines>" \
-     --metadata '{"task":"X.Y"}' --silent
+     --metadata '{"task":"X.Y"}' --estimate <minutes> --silent
    ```
+   `<minutes>` comes from *Task estimates* below.
    The `task` metadata is the one link between a task and its issue: every other phase finds the issue of `X.Y` with `bd list --parent <epic> --metadata-field task=X.Y --all`.
    Always write it as a JSON string with `--metadata '{"task":"X.Y"}'` (on create and on update; it merges with the other keys). Never `--set-metadata task=X.Y`: bd parses that value, so `2.10` is stored as the number `2.1` and collides with task 2.1.
 5. For each `Depends on: A.B` under task `X.Y`: `bd dep add <id of X.Y> <id of A.B>`.
 6. Verify: `bd dep cycles` reports none; `bd ready --parent <epic>` shows only tasks without dependencies; the *Plan check* below reports no mismatch.
-7. End with `bd show <epic>` output summary and the next command: `/mra-build <change-id>`.
+7. End with `bd show <epic>` output summary, the build budget and the task estimates (weight and minutes per task, their sum in hours), and the next command: `/mra-build <change-id>`.
+
+## Task estimates
+
+Shared with `/mra-build` and `/mra-update`, which point here by this heading: keep its name. Every planned task, and every bug filed into the epic, carries `--estimate <minutes>`: the effective minutes one developer with the agent needs to finish it in `/mra-build` (implementation, spec and quality review, fix rounds). `/mra-build` sums them into the hours left of its progress bar.
+
+1. **Weight** each open task from its text: `1` one file or a small test, config or docs; `2` a few files in one repo, one endpoint or component with its tests; `4` a new screen, a contract change, a data migration, a cross-cutting refactor.
+2. **Build budget** `B`, in minutes:
+   - the change is a slice of a roadmap (`.mra-flow/docs/agents/roadmap.md`) with a *Revised (h)* range (else its *Estimate (h)*): its upper bound × 60 × the **build share**, the `mra-build` hours over the total actual hours of the done slices in *Actuals by phase*; `0.5` while no slice is done;
+   - otherwise: `30 × Σ weights`.
+3. **Unit** `u = B / Σ weights`; each task gets `round(u × weight)` minutes, to the nearest 5, at least 10. On a re-run, tasks already estimated keep theirs: only the missing ones are sized, with the same `u` (`B` minus the estimates already set, over the missing weights).
+4. A bug filed into the epic during the build or a fix gets `round(u × weight)` too, weighted from its finding (`u` = the mean estimate of the epic's tasks). A child without `estimated_minutes` counts as `u`.
+
+Write it on create (`--estimate`) or later with `bd update <id> --estimate <minutes>`. Never change the estimate of a closed child.
 
 ## Plan check
 

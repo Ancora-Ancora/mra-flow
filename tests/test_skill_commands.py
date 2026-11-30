@@ -339,6 +339,24 @@ class ModelDisplayTest(unittest.TestCase):
         self.assertIn("Model          ", text)
         self.assertIn("three-line progress block", text)
 
+    def test_build_progress_block_shows_hours_left_from_task_estimates(self):
+        # The hours left after each bar come from the estimates /mra-track
+        # writes on every task, read back from beads.
+        build = (SKILLS / "mra-build" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("] ~8.0 h left | mra-build <change-id>", build)
+        self.assertIn("] ~0.4 h left | spec review | [<bd-id>] <title>", build)
+        self.assertIn("**Hours left:**", build)
+        self.assertIn("`estimated_minutes`", build)
+        self.assertIn("*Task estimates* of `/mra-track`", build)
+        self.assertEqual(build.count("-t bug --parent <epic> -l repo:<key> --estimate <minutes>"), 2)
+        track = (SKILLS / "mra-track" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("\n## Task estimates\n", track)
+        self.assertIn("--metadata '{\"task\":\"X.Y\"}' --estimate <minutes> --silent", track)
+        self.assertIn("**build share**", track)
+        self.assertIn("*Task estimates* of `/mra-track`", (SKILLS / "mra-update" / "SKILL.md").read_text(encoding="utf-8"))
+        diagram = (PAYLOAD / "orchestrator" / ".mra-flow" / "docs" / "mra-flow.md").read_text(encoding="utf-8")
+        self.assertIn("hours left from task estimates", diagram)
+
 
 class ModelRecordTest(unittest.TestCase):
     def test_models_are_recorded_on_the_issue(self):
