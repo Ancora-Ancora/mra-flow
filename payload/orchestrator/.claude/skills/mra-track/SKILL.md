@@ -29,7 +29,7 @@ Turn `openspec/changes/<change-id>/tasks.md` into a beads epic with one child is
    Always write it as a JSON string with `--metadata '{"task":"X.Y"}'` (on create and on update; it merges with the other keys). Never `--set-metadata task=X.Y`: bd parses that value, so `2.10` is stored as the number `2.1` and collides with task 2.1.
 5. For each `Depends on: A.B` under task `X.Y`: `bd dep add <id of X.Y> <id of A.B>`.
 6. Verify: `bd dep cycles` reports none; `bd ready --parent <epic>` shows only tasks without dependencies; the *Plan check* below reports no mismatch.
-7. End with `bd show <epic>` output summary, the build budget and the task estimates (weight and minutes per task, their sum in hours), and the next command: `/mra-build <change-id>`.
+7. End with `bd show <epic>` output summary, the build budget and the task estimates (weight and minutes per task, their sum as `<H>h <MM>m`, never decimal hours), and the next command: `/mra-build <change-id>`.
 
 ## Task estimates
 
