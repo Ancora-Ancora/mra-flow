@@ -47,8 +47,9 @@ Only create worktrees for repos that have tasks (a `repo:<key>` label on an open
 8. **Stop.** After the final reviews, do NOT call `superpowers:finishing-a-development-branch`, even though SDD says to: integration happens in `/mra-archive`, after verify. Leave the worktrees and branches in place.
 9. **Mid-build discoveries:**
    - a defect outside the current task: `bd create "<bug>" -t bug --parent <epic> -l repo:<key> --deps discovered-from:<current id>`, then continue;
+   - work that deserves its own slice (*Roadmap impact* in `.mra-flow/docs/agents/roadmap.md`: outside the proposal, or an effort of its own): record it on the epic, do not build it, continue; the same for a final-review finding of that size;
    - a **spec gap** (the spec or design is wrong, or silent on behaviour a task must decide): stop the task, tell the user, and run the `/mra-update <change-id>` steps (artifacts, then beads reconcile). Then update the stale `plan.md` tasks and resume. Never settle a spec gap in code alone.
-10. When every task issue of the epic is closed, end with the next command: `/mra-verify <change-id>`.
+10. When every task issue of the epic is closed, end with the `Roadmap impact:` lines recorded during the build, if any, with their `/mra-roadmap` prompt, and the next command: `/mra-verify <change-id>`.
 
 ## Progress bar
 
@@ -69,6 +70,7 @@ Model          Sonnet 5.5 (reviewer) · session Opus 5.5
 ## Rules
 
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
+- **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.
 - Beads is the source of truth for task status; session todo lists are scratch only.
 - Do not tick `tasks.md`, and do not run `/opsx:apply`.
 - Do not merge, push, or open PRs here, and do not run `finishing-a-development-branch`; that is `/mra-archive`.

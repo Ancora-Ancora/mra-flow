@@ -23,11 +23,12 @@ Build a throwaway prototype that settles the design question in `$ARGUMENTS`, re
    - Hard-to-reverse → an ADR, through the Skill tool `mattpocock-skills:domain-modeling`, with the pointer in its body; new terms go to the glossary of the context they belong to (`.mra-flow/docs/agents/domain.md`).
    - Otherwise → a **carried decision** for `/mra-propose` (or for `openspec-update-change` when called from `/mra-update`).
    - A change already tracked in beads (`bd list -t epic -l openspec:<change-id>`) → also `bd update <epic> --append-notes "prototype <slug>: <verdict>; docs/prototypes/<slug>.md; <key> prototype/<slug> <sha>"`.
-8. End with a summary: question, verdict, where it is recorded, branch and sha, and the command to resume — back to `/mra-grill` (the grilling continues from here), `/mra-propose <change-id>`, or `/mra-update <change-id>`.
+8. End with a summary: question, verdict, where it is recorded, the roadmap impact when the verdict changes a slice's size or cut (recorded as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says, on the slice epic when the question belongs to one), branch and sha, and the command to resume — back to `/mra-grill` (the grilling continues from here), `/mra-propose <change-id>`, or `/mra-update <change-id>`.
 
 ## Rules
 
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
+- **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.
 - The `prototype/<slug>` branch is never merged, pushed or rebased onto a change branch; `/mra-build` rebuilds the validated behaviour test-first from the specs.
 - Create no beads issues; the only beads write is the epic note in step 7.
 - Do not commit in the orchestrator; list the changed files (prototype note and screenshots, ADR, glossary) and let the user decide.
