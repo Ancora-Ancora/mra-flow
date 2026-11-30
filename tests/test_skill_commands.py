@@ -343,10 +343,11 @@ class ModelDisplayTest(unittest.TestCase):
         # The hours left after each bar come from the estimates /mra-track
         # writes on every task, read back from beads.
         build = (SKILLS / "mra-build" / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("] ~8h 00m left | mra-build <change-id>", build)
-        self.assertIn("] ~25m left | spec review | [<bd-id>] <title>", build)
+        self.assertIn("] ~08h 00m left | mra-build <change-id>", build)
+        self.assertIn("] ~00h 25m left | spec review | [<bd-id>] <title>", build)
         self.assertIn("never decimal hours", build)
         self.assertNotRegex(build, r"~\d+\.\d h left")
+        self.assertNotRegex(build, r"~(\d|\d\dh \d)[hm]\b")
         self.assertIn("**Hours left:**", build)
         self.assertIn("`estimated_minutes`", build)
         self.assertIn("*Task estimates* of `/mra-track`", build)
