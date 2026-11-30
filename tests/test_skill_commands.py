@@ -224,6 +224,28 @@ class RoadmapTest(unittest.TestCase):
         text = self.skill("mra-grill")
         self.assertEqual(text.count("`/mra-roadmap <topic>`"), 2)
 
+    def test_grill_impact_is_recorded_on_the_slice_epic_and_read_by_revise(self):
+        # The close summary alone is lost on /clear: the grill appends its
+        # roadmap impact to the slice epic, and revise reads it from there.
+        rule = ROADMAP.read_text(encoding="utf-8")
+        self.assertIn("\n## Roadmap impact from a grill\n", rule)
+        note = '--append-notes "Roadmap impact (grill <YYYY-MM-DD>): <finding>; <finding>"'
+        self.assertIn(note, rule)
+        self.assertIn('--notes-contains "Roadmap impact (grill"', rule)
+        self.assertIn("processed roadmap impact (grill <YYYY-MM-DD>)", rule)
+        grill = self.skill("mra-grill")
+        self.assertIn("*Roadmap impact from a grill*", grill)
+        self.assertIn("--append-notes", grill)
+        self.assertIn("Never edit a roadmap", grill)
+        self.assertIn("`/mra-roadmap <initiative>`", grill)
+        roadmap = self.skill("mra-roadmap")
+        self.assertIn("*Roadmap impact from a grill*", roadmap)
+        self.assertIn("unprocessed impact notes", roadmap)
+        self.assertIn("each finding", roadmap)
+        self.assertIn("processed roadmap impact (grill", roadmap)
+        diagram = (PAYLOAD / "orchestrator" / ".mra-flow" / "docs" / "mra-flow.md").read_text(encoding="utf-8")
+        self.assertIn("roadmap impact (slice epic notes)", diagram)
+
     def test_late_phases_recommend_retro_once(self):
         rule = ROADMAP.read_text(encoding="utf-8")
         self.assertIn("\n## A roadmap found missing late\n", rule)

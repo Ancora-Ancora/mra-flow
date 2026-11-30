@@ -56,7 +56,7 @@ flowchart LR
     wayfinder -. "map clear: --from" .-> roadmap
     roadmap -. mostly fog .-> wayfinder
     roadmap -- "one slice at a time" --> grill
-    grill -. "roadmap impact, topic too large" .-> roadmap
+    grill -. "roadmap impact (slice epic notes), topic too large" .-> roadmap
     archive -. "slice done: actual" .-> roadmap
     explore -. decisions already recorded .-> propose
     grill --> propose --> track --> build --> verify

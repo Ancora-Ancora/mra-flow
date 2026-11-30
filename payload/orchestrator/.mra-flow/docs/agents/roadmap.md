@@ -27,6 +27,14 @@ A change that belongs to no roadmap may turn out, once proposed or archived, to 
 
 The recommendation is made **once per change** and never blocks the phase. When the user declines, record `bd update <epic> --append-notes "roadmap: declined (<reason>)"` when the epic exists (else say it in the close summary), and never ask again for that change; neither phase asks when a `roadmap: declined` note is on the epic.
 
+## Roadmap impact from a grill
+
+A slice's `/mra-grill` may find that the roadmap no longer holds: the slice is larger than estimated, must be split, needs a new slice or a new dependency, or is no longer needed. The grill never edits the roadmap, but its close summary alone is lost on `/clear` or in a new session, so it also records the findings on the **slice epic**, where `/mra-roadmap` reads them:
+
+- **Record** (`/mra-grill`): one note per grill, every finding in it, each saying what changes and why (the driver: a new screen, a contract change, an ADR, a prototype verdict), with the size the grill now expects when it has one: `bd update <slice epic> --append-notes "Roadmap impact (grill <YYYY-MM-DD>): <finding>; <finding>"`. Find the slice epic as in *Beads*. No slice epic (a roadmap without beads) → only the close summary. Nothing is recorded when the slice holds.
+- **Find** (`/mra-roadmap`, revise mode): `bd list --parent <initiative epic> -t epic --notes-contains "Roadmap impact (grill" --all`; a note is **unprocessed** while the roadmap Log has no `processed roadmap impact (grill <YYYY-MM-DD>)` line for that slice and that grill date.
+- **Process** (`/mra-roadmap`): read the note together with the ADRs and glossary terms the grill added and the slice's prototype note, if any; re-estimate the slice from them, never from the prototype note alone; state each finding and what it changed, or why it changed nothing, in the slice's range, cut or dependencies. Then write one Log line per note, `<YYYY-MM-DD> <change-id>: processed roadmap impact (grill <YYYY-MM-DD>): <what changed, or "no change: <why>">`, and append `Roadmap impact processed (roadmap <YYYY-MM-DD>)` to the slice epic's notes.
+
 ## The file
 
 ```markdown
@@ -162,8 +170,8 @@ A slice that `--retro` brings in as done has no original estimate, so the effort
 
 | Skill | Writes |
 |---|---|
-| `/mra-roadmap` | everything: rows, sizes, original and retro estimates, scale, assumptions, risks, epics, log; merges other roadmaps and converts day roadmaps |
-| `/mra-grill` | nothing; reports **roadmap impact** in its close summary and recommends `/mra-roadmap <initiative>` when slices must change |
+| `/mra-roadmap` | everything: rows, sizes, original and retro estimates, scale, assumptions, risks, epics, log; merges other roadmaps and converts day roadmaps; processes the grills' roadmap impact notes |
+| `/mra-grill` | nothing in the roadmap; reports **roadmap impact** in its close summary, records it on the slice epic (*Roadmap impact from a grill*) and recommends `/mra-roadmap <initiative>` when slices must change |
 | `/mra-propose` | its row: Revised, Status `proposed`; the slice epic's estimate; Total and effort file (`mra-effort report`); a log line when the revised range leaves the original one |
 | `/mra-track` | its row: Status `in progress`, Epic; promotes the slice epic |
 | `/mra-archive` | its row: Status `done`, Actual and Actuals by phase (`mra-effort record`); Total and effort file (`mra-effort report`); a log line; closes the initiative when done |
