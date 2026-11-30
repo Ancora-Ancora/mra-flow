@@ -28,7 +28,7 @@ Stress-test the idea in `$ARGUMENTS` and record its outcomes as domain docs, bef
    - Carried decisions, one line each
    - UI previews, one `preview:` line per new or changed screen (`.mra-flow/docs/agents/ui-preview.md`); prototype notes in `docs/prototypes/`; research notes in `docs/research/`
    - Open points that still need an answer
-   - Roadmap impact, for a slice: one line per finding that changes the roadmap (slice larger than estimated, to split, a new slice, a dependency, a slice no longer needed), and then `/mra-roadmap <initiative>` among the next commands; nothing when the slice holds
+   - Roadmap impact, for a slice: one line per finding that changes the roadmap (slice larger than estimated, to split, a new slice, a dependency, a slice no longer needed), and then `/mra-roadmap <initiative>` among the next commands; nothing when the slice holds. Before closing, record the same findings on the slice epic with `--append-notes`, as *Roadmap impact from a grill* in `.mra-flow/docs/agents/roadmap.md` says, so `/mra-roadmap` can read them after `/clear` or in a new session
    - A proposed kebab-case change id (e.g. `add-cook-session-log`); for a slice, its change id from the roadmap. If no roadmap covers the topic and the grill showed it is too large for one change (the step 2 signals, found only now), propose `/mra-roadmap <topic>` instead of a change id: it reads the ADRs and terms recorded here and does not ask again what this grill settled
    - The next command: `/mra-propose <change-id>`
 
@@ -36,5 +36,5 @@ Stress-test the idea in `$ARGUMENTS` and record its outcomes as domain docs, bef
 
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
 - Do not create an OpenSpec change or write code in this phase.
-- Never edit a roadmap: report its impact; `/mra-roadmap` revises it.
+- Never edit a roadmap: report its impact and record it on the slice epic; `/mra-roadmap` revises it.
 - Do not commit; list the changed files and let the user decide.
