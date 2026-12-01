@@ -48,25 +48,38 @@ Only create worktrees for repos that have tasks (a `repo:<key>` label on an open
 9. **Mid-build discoveries:**
    - a defect outside the current task: `bd create "<bug>" -t bug --parent <epic> -l repo:<key> --estimate <minutes> --deps discovered-from:<current id>`, then continue;
    - work that deserves its own slice (*Roadmap impact* in `.mra-flow/docs/agents/roadmap.md`: outside the proposal, or an effort of its own): record it on the epic, do not build it, continue; the same for a final-review finding of that size;
-   - a **spec gap** (the spec or design is wrong, or silent on behaviour a task must decide): stop the task, tell the user, and run the `/mra-update <change-id>` steps (artifacts, then beads reconcile). Then update the stale `plan.md` tasks and resume. Never settle a spec gap in code alone.
+   - a **spec gap** (the spec or design is wrong, or silent on behaviour a task must decide): stop the task, tell the user, and run the `/mra-update <change-id>` steps (artifacts, then beads reconcile). Then update the stale `plan.md` tasks, print the progress block again (the added or removed tasks change its counts and hours left), and resume. Never settle a spec gap in code alone.
 10. When every task issue of the epic is closed, end with the `Roadmap impact:` lines recorded during the build, if any, with their `/mra-roadmap` prompt, and the next command: `/mra-verify <change-id>`.
 
 ## Progress bar
 
-From plan approval (step 4) until the last task closes, every message the controller writes to the user starts with a three-line progress block, so the user always sees where the build stands and which model is working: the epic's tasks on the first line, the current task on the second, with both bars starting in the same column and each followed by the hours left, and the model line under them.
+From plan approval (step 4) until the last task closes, every message the controller writes to the user starts with a three-line progress block, so the user always sees where the build stands, how many hours are left and which model is working. Never draw it by hand: print the output of
+
+```bash
+.mra-flow/bin/mra-progress <epic> --change <change-id> --session "<controller model>" \
+  [--task <bd-id> --stage "<stage>" --pct <percentage>] [--model "<model> (<role>)"]
+```
+
+in a fenced code block, as it is:
 
 ```
-Tasks done     [███████ 4/10 ░░░░░░░] ~08h 00m left | mra-build <change-id>
-Current Task 5 [███████ 60% ░░░░░░░░] ~00h 25m left | spec review | [<bd-id>] <title>
-Model          Sonnet 5.5 (reviewer) · session Opus 5.5
+Tasks done       [████▓░░ 3/15 ░░░░░░░] ~08h 00m left | mra-build <change-id>
+Current Task 2.4 [███████ 65% █░░░░░░░] ~00h 25m left | spec review | [<bd-id>] <title>
+Model            Sonnet 5.5 (reviewer) · session Opus 5.5
 ```
 
-- **Line 1, tasks:** `Tasks done`, padded with spaces so its bar starts in the same column as line 2's, then the bar, then the hours left and `| mra-build <change-id>`. The bar has 20 cells: `█` cells = `round(20 × closed / total)`, then one `▓` cell for the task in flight (none when idle), the rest `░`; then ` <closed>/<total> ` overwrites the cells starting at `(20 - its length) // 2`. `closed` and `total` count the epic's children (`bd children <epic>`), so the bar survives compaction and grows when step 6 adds bugs to the epic. Read them from beads, never from memory.
-- **Line 2, current task:** `Current Task <N>` (its plan task number), then its own bar with the percentage inside it, then the hours left and `|`, then the stage, then `| [<bd-id>] <title>`. Stages: `claimed` → `implementing` → `spec review` → `quality review` → `fixing review` → `closed`. During step 6 it reads `final review <key>` (or the fix being worked on); with nothing in flight, `idle`.
-- **Task bar:** 20 cells, the same length as line 1's bar: `█` cells = `round(20 × percentage / 100)`, the rest `░`, then the percentage padded with one space each side (` 60% `, ` 100% `) overwrites the cells starting at `(20 - its length) // 2`, so the bar keeps its 20-cell width. The controller cannot see inside a running subagent, so the percentage is an estimate from the stage: `claimed` ~5%, `implementing` 10-50%, `spec review` / `quality review` 60-80%, `fixing review` ~85%, `closed` 100%; the stage after the bar already marks it as an estimate, so no `~`. Refine it as reports arrive (e.g. a fix round lowers it back into the review range), and never let it reach 100% before `bd close`. With nothing in flight, the bar is full after a close and empty when idle before the first dispatch.
-- **Hours left:** ` ~<HH>h <MM>m left `, rounded to the nearest 5 minutes, never decimal hours, both always two digits, hours included when zero: `~08h 00m`, `~01h 35m`, `~00h 25m`, `~00h 00m` when nothing is left. Computed from the `estimated_minutes` of the epic's children (`bd children <epic> --json`; read from beads, never from memory; *Task estimates* of `/mra-track`). The task in flight counts for `estimate × (1 − percentage / 100)`. Line 1: the sum over the children not closed, the task in flight counted that way, a child without an estimate counted as the mean estimate of the others. Line 2: the task in flight alone; `– left` when idle. Under a fix round the estimate is not raised: the hours left never go below `~00h 00m`.
-- **Line 3, model:** `Model`, padded like line 1 so its text starts in the bars' column, then the friendly name and role of the subagent working on the current stage (`implementer`, `reviewer`, `fix round <n>`, `final review <key>`), then ` · session <model>` for the controller's own model; with no subagent in flight, only `session <model>`. A subagent dispatched without an explicit model shows `(<role>, inherited)`. It changes as soon as the role or model changes (an escalated fix round, the final review on the most capable model, a `/model` switch). This is the build's form of the model line of `.mra-flow/docs/agents/model-display.md`.
-- **When:** after plan approval, before each dispatch, after each implementer or reviewer report, after each `bd close`, and on resume after compaction. Print it as plain text (a fenced code block), not through a todo list: beads stays the source of truth.
+The script reads `bd children <epic> --json` at every call, so counts and hours left always follow beads: bugs filed in step 6, tasks added by `/mra-update` (estimated by it, *Task estimates* of `/mra-track`) and tasks it removed (metadata `dropped`, left out). What it prints:
+
+- **Line 1:** closed/total children of the epic, one `▓` cell for the task in flight, then the hours left of every child not closed and `| mra-build <change-id>`.
+- **Line 2:** `Current Task <X.Y>` (the issue's `task` metadata; `Current Bug` for a bug), its bar with the percentage, its hours left, the stage and `| [<bd-id>] <title>`; without `--task`, the idle line.
+- **Hours left:** `~<HH>h <MM>m left`, two digits each, rounded to 5 minutes, never decimal hours: from `estimated_minutes`, the task in flight counted for `estimate × (1 − percentage / 100)`, a child without an estimate counted as the mean of the others, never below `~00h 00m`; `~--h --m` when there is nothing to sum.
+- **Line 3:** `Model`, then the subagent's model and role (`implementer`, `reviewer`, `fix round <n>`, `final review <key>`; `(<role>, inherited)` when dispatched without an explicit model) and ` · session <model>`; only `session <model>` with no subagent in flight. This is the build's form of the model line of `.mra-flow/docs/agents/model-display.md`.
+
+What the controller passes:
+
+- **Stage:** `claimed` → `implementing` → `spec review` → `quality review` → `fixing review` → `closed`; during step 6 `final review <key>` (or the fix being worked on); `paused: spec gap` while `/mra-update` runs; nothing in flight → no `--task` (idle), or the task just closed with `--stage closed --pct 100`.
+- **Percentage:** the controller cannot see inside a running subagent, so it is an estimate from the stage: `claimed` ~5%, `implementing` 10-50%, `spec review` / `quality review` 60-80%, `fixing review` ~85%, `closed` 100%. Refine it as reports arrive (a fix round lowers it back into the review range); the script caps it at 99% until `bd close`.
+- **When:** after plan approval, before each dispatch, after each implementer or reviewer report, after each `bd close`, after every `/mra-update` that changed the epic's children, and on resume after compaction. Not through a todo list: beads stays the source of truth.
 
 ## Rules
 

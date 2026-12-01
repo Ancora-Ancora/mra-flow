@@ -22,7 +22,7 @@ Turn `openspec/changes/<change-id>/tasks.md` into a beads epic with one child is
    ```bash
    bd create "X.Y <summary>" -t task --parent <epic> -l repo:<key> \
      -d "<full text>" --acceptance "<verification stated in the task; Covers: lines>" \
-     --metadata '{"task":"X.Y"}' --estimate <minutes> --silent
+     --metadata '{"task":"X.Y","weight":<weight>}' --estimate <minutes> --silent
    ```
    `<minutes>` comes from *Task estimates* below.
    The `task` metadata is the one link between a task and its issue: every other phase finds the issue of `X.Y` with `bd list --parent <epic> --metadata-field task=X.Y --all`.
@@ -39,10 +39,10 @@ Shared with `/mra-build` and `/mra-update`, which point here by this heading: ke
 2. **Build budget** `B`, in minutes:
    - the change is a slice of a roadmap (`.mra-flow/docs/agents/roadmap.md`) with a *Revised (h)* range (else its *Estimate (h)*): its upper bound × 60 × the **build share**, the `mra-build` hours over the total actual hours of the done slices in *Actuals by phase*; `0.5` while no slice is done;
    - otherwise: `30 × Σ weights`.
-3. **Unit** `u = B / Σ weights`; each task gets `round(u × weight)` minutes, to the nearest 5, at least 10. On a re-run, tasks already estimated keep theirs: only the missing ones are sized, with the same `u` (`B` minus the estimates already set, over the missing weights).
+3. **Unit** `u = B / Σ weights`; each task gets `round(u × weight)` minutes, to the nearest 5, at least 10, and its weight in metadata (`"weight":<weight>`, merged with `task`). On a re-run (a task added by `/mra-update`, an epic tracked before task estimates), tasks already estimated keep theirs and the unit is not recomputed from `B`: `u` = the sum of their estimates over the sum of their recorded weights (their mean estimate when no weight is recorded), and only the missing tasks are sized with it, so added work adds hours instead of splitting what is left.
 4. A bug filed into the epic during the build or a fix gets `round(u × weight)` too, weighted from its finding (`u` = the mean estimate of the epic's tasks). A child without `estimated_minutes` counts as `u`.
 
-Write it on create (`--estimate`) or later with `bd update <id> --estimate <minutes>`. Never change the estimate of a closed child.
+Write it on create (`--estimate`) or later with `bd update <id> --estimate <minutes> --metadata '{"weight":<weight>}'`. Never change the estimate of a closed child. A task removed by `/mra-update` is closed with metadata `dropped`: it leaves the counts and the hours left.
 
 ## Plan check
 

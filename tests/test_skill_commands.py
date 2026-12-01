@@ -354,11 +354,21 @@ class ModelDisplayTest(unittest.TestCase):
         self.assertEqual(build.count("-t bug --parent <epic> -l repo:<key> --estimate <minutes>"), 2)
         track = (SKILLS / "mra-track" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("\n## Task estimates\n", track)
-        self.assertIn("--metadata '{\"task\":\"X.Y\"}' --estimate <minutes> --silent", track)
+        self.assertIn("--metadata '{\"task\":\"X.Y\",\"weight\":<weight>}' --estimate <minutes> --silent", track)
+        # tasks added by /mra-update add hours: the unit comes from the
+        # recorded weights, not from what is left of the budget
+        self.assertIn("the unit is not recomputed from `B`", track)
+        self.assertIn("added work adds hours", track)
+        # the block is printed by the script, never drawn by hand, and again
+        # after /mra-update changes the epic's children
+        self.assertIn(".mra-flow/bin/mra-progress <epic> --change <change-id>", build)
+        self.assertIn("Never draw it by hand", build)
+        self.assertIn("after every `/mra-update` that changed the epic's children", build)
+        self.assertIn("print the progress block again", build)
         self.assertIn("**build share**", track)
         self.assertIn("*Task estimates* of `/mra-track`", (SKILLS / "mra-update" / "SKILL.md").read_text(encoding="utf-8"))
         diagram = (PAYLOAD / "orchestrator" / ".mra-flow" / "docs" / "mra-flow.md").read_text(encoding="utf-8")
-        self.assertIn("hours left from task estimates", diagram)
+        self.assertIn("hours left from task estimates · printed by mra-progress", diagram)
 
 
 class ModelRecordTest(unittest.TestCase):
