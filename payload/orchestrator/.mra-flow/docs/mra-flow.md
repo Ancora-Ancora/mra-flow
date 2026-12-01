@@ -182,7 +182,7 @@ flowchart TB
         bu2 --> bu3["superpowers:subagent-driven-development"]:::sp
         bu3 --> bu4["implementer subagent<br/>+ superpowers:test-driven-development"]:::sub
         bu4 --> bu5["reviewer subagent"]:::sub
-        bu3 -. per task .-> bu6["bd claim · bd close<br/>progress bars: closed/total children · current task (estimated) · hours left from task estimates"]:::bd
+        bu3 -. per task .-> bu6["bd claim · bd close<br/>progress bars: closed/total children · current task (estimated) · hours left from task estimates · printed by mra-progress"]:::bd
         bu3 -. spec gap .-> bu7["<b class='t'>/mra-update</b><br/><span class='bos'>OpenSpec</span><span class='bmp'>mattpocock</span><span class='bcu'>custom</span>"]:::striped
         bu5 --> bu8["final review per repo<br/>findings: bd create bug (epic) · needs-triage (outside)"]:::bd
         bu8 --> bu9["SDD rulings → epic notes"]:::bd

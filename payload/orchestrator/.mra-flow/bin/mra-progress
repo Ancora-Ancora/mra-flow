@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Print the /mra-build progress block, so the bars are never drawn by hand.
+
+  mra-progress <epic> --change <change-id> [--task <bd-id> --stage TEXT --pct N]
+               [--model TEXT] --session TEXT [--children-json FILE]
+
+Counts and estimates come from `bd children <epic> --json` (or FILE, for
+tests): closed/total children (dropped ones left out), the task's `task`
+metadata (X.Y) and title, and `estimated_minutes` for the hours left.
+Without --task the block shows the idle line; --pct 100 then means "just
+closed" (full bar), anything else an empty one.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+
+CELLS = 20
+
+
+class Refusal(Exception):
+    pass
+
+
+def bar(filled: int, label: str, in_flight: bool = False) -> str:
+    """A CELLS-wide bar: `filled` full cells, one ▓ for work in flight, the
+    rest empty, with `label` centred over it."""
+    filled = max(0, min(CELLS, filled))
+    cells = ["█"] * filled + ["░"] * (CELLS - filled)
+    start = (CELLS - len(label)) // 2
+    end = start + len(label)
+    if in_flight and filled < CELLS:
+        # never hide the in-flight cell under the label: move it just after it
+        cells[end if start <= filled < end and end < CELLS else filled] = "▓"
+    cells[start:end] = list(label)
+    return "".join(cells)
+
+
+def hm(minutes: float | None) -> str:
+    if minutes is None:
+        return "~--h --m left"
+    m = max(0, int(5 * round(minutes / 5)))
+    return f"~{m // 60:02d}h {m % 60:02d}m left"
+
+
+def dropped(child: dict) -> bool:
+    meta = child.get("metadata") or {}
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except ValueError:
+            meta = {}
+    return str(meta.get("dropped", "")).lower() == "true"
+
+
+def task_number(child: dict) -> str | None:
+    meta = child.get("metadata") or {}
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except ValueError:
+            meta = {}
+    value = meta.get("task")
+    return None if value is None else str(value)
+
+
+def load_children(epic: str, path: str | None) -> list[dict]:
+    if path:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    else:
+        done = subprocess.run(["bd", "children", epic, "--json"], capture_output=True, text=True)
+        if done.returncode != 0:
+            raise Refusal(f"bd children {epic} failed: {done.stderr.strip()}")
+        data = json.loads(done.stdout or "[]")
+    if not isinstance(data, list):
+        raise Refusal("bd children did not return a list")
+    return [c for c in data if not dropped(c)]
+
+
+def render(children: list[dict], change: str, session: str, task: str | None = None,
+           stage: str | None = None, pct: int | None = None, model: str | None = None) -> str:
+    total = len(children)
+    closed = sum(1 for c in children if c.get("status") == "closed")
+    current = None
+    if task:
+        current = next((c for c in children if c.get("id") == task), None)
+        if current is None:
+            raise Refusal(f"{task} is not a child of the epic")
+    in_flight = current is not None and current.get("status") != "closed"
+
+    pct = 0 if pct is None else max(0, min(100, pct))
+    if in_flight:
+        pct = min(pct, 99)  # never 100% before bd close
+
+    estimates = [c["estimated_minutes"] for c in children
+                 if isinstance(c.get("estimated_minutes"), (int, float)) and c["estimated_minutes"] > 0]
+    mean = sum(estimates) / len(estimates) if estimates else None
+
+    def estimate(child: dict) -> float | None:
+        value = child.get("estimated_minutes")
+        return value if isinstance(value, (int, float)) and value > 0 else mean
+
+    def left(child: dict) -> float | None:
+        est = estimate(child)
+        if est is None:
+            return None
+        return est * (1 - pct / 100) if child is current and in_flight else est
+
+    open_children = [c for c in children if c.get("status") != "closed"]
+    lefts = [left(c) for c in open_children]
+    total_left = None if any(v is None for v in lefts) else sum(lefts)
+    task_left = left(current) if in_flight else None
+
+    if current is not None:
+        number = task_number(current)
+        name = f"Current Task {number}" if number else "Current Bug" if current.get("issue_type") == "bug" else "Current Issue"
+    else:
+        name = "Current Task –"
+    width = max(len("Tasks done"), len(name), len("Model")) + 1
+
+    if total:
+        done_cells = round(CELLS * closed / total)
+    else:
+        done_cells = 0
+    line1 = (f"{'Tasks done'.ljust(width)}[{bar(done_cells, f' {closed}/{total} ', in_flight)}] "
+             f"{hm(total_left)} | mra-build {change}")
+
+    if current is not None:
+        label = f" {pct}% "
+        line2 = (f"{name.ljust(width)}[{bar(round(CELLS * pct / 100), label)}] "
+                 f"{hm(task_left) if in_flight else hm(0)} | {stage or ('closed' if not in_flight else 'in progress')} "
+                 f"| [{current['id']}] {current.get('title', '')}")
+    else:
+        full = pct == 100
+        label = " 100% " if full else " 0% "
+        line2 = f"{name.ljust(width)}[{bar(CELLS if full else 0, label)}] {hm(None)} | {stage or 'idle'}"
+
+    who = f"{model} · session {session}" if model else f"session {session}"
+    line3 = f"{'Model'.ljust(width)}{who}"
+    return "\n".join((line1, line2, line3))
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="mra-progress", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("epic")
+    parser.add_argument("--change", required=True)
+    parser.add_argument("--task", help="bd id of the issue in flight (or just closed)")
+    parser.add_argument("--stage", help="claimed, implementing, spec review, ... (default idle)")
+    parser.add_argument("--pct", type=int, help="the task's estimated percentage")
+    parser.add_argument("--model", help="'<model> (<role>)' of the subagent in flight")
+    parser.add_argument("--session", required=True, help="the controller's model")
+    parser.add_argument("--children-json", help="read the children from this file, not bd")
+    args = parser.parse_args(argv)
+    try:
+        children = load_children(args.epic, args.children_json)
+        print(render(children, args.change, args.session, args.task, args.stage, args.pct, args.model))
+    except Refusal as err:
+        print(f"mra-progress: {err}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
