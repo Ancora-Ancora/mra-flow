@@ -80,6 +80,11 @@ What the controller passes:
 - **Stage:** `claimed` → `implementing` → `spec review` → `quality review` → `fixing review` → `closed`; during step 6 `final review <key>` (or the fix being worked on); `paused: spec gap` while `/mra-update` runs; nothing in flight → no `--task` (idle), or the task just closed with `--stage closed --pct 100`.
 - **Percentage:** the controller cannot see inside a running subagent, so it is an estimate from the stage: `claimed` ~5%, `implementing` 10-50%, `spec review` / `quality review` 60-80%, `fixing review` ~85%, `closed` 100%. Refine it as reports arrive (a fix round lowers it back into the review range); the script caps it at 99% until `bd close`.
 - **When:** after plan approval, before each dispatch, after each implementer or reviewer report, after each `bd close`, after every `/mra-update` that changed the epic's children, and on resume after compaction. Not through a todo list: beads stays the source of truth.
+- **Every visible message, no exceptions:** the steps above are when the block changes, not the only times it is printed. Any text the user sees between plan approval and the last `bd close` opens with the block, including:
+  - a one-line wait notice ("waiting for the implementer", "the reviewer is still running");
+  - an answer to a side question the user asks while a subagent runs (the answer follows the block; the build does not pause);
+  - the end-of-turn text, when the turn ends while a subagent runs in the background or the controller waits for the user.
+  When nothing changed since the last print, run the script again with the same arguments: never reuse an older block, never skip it because the message is short.
 
 ## Rules
 
