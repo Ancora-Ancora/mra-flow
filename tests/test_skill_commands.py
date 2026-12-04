@@ -339,6 +339,16 @@ class ModelDisplayTest(unittest.TestCase):
         self.assertIn("Model          ", text)
         self.assertIn("three-line progress block", text)
 
+    def test_build_progress_block_opens_every_visible_message(self):
+        # Short messages are where the block got dropped: wait notices, side
+        # answers while a subagent runs, and the text that ends a turn.
+        build = (SKILLS / "mra-build" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("**Every visible message, no exceptions:**", build)
+        self.assertIn("a one-line wait notice", build)
+        self.assertIn("an answer to a side question the user asks while a subagent runs", build)
+        self.assertIn("the end-of-turn text", build)
+        self.assertIn("never skip it because the message is short", build)
+
     def test_build_progress_block_shows_hours_left_from_task_estimates(self):
         # The hours left after each bar come from the estimates /mra-track
         # writes on every task, read back from beads.
