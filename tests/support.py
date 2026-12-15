@@ -63,6 +63,7 @@ def fake_env(tmp: Path, openspec_version: str = "1.16.0", **extra: str) -> dict[
     env["HOME"] = str(home)
     env["CLAUDE_CONFIG_DIR"] = str(home / ".claude")
     env["XDG_CONFIG_HOME"] = str(home / ".config")
+    env["XDG_DATA_HOME"] = str(home / ".local" / "share")
     env["GIT_CONFIG_GLOBAL"] = str(home / ".gitconfig")
     env.update(extra)
     return env

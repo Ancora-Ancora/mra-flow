@@ -11,6 +11,34 @@ with open(os.environ["FAKE_LOG"], "a") as log:
     log.write("openspec " + " ".join(sys.argv[1:]) + "\n")
 if sys.argv[1:2] == ["--version"]:
     print(os.environ.get("FAKE_OPENSPEC_VERSION", "1.16.0"))
+elif sys.argv[1:2] == ["init"] and "--scope" in sys.argv and \
+        sys.argv[sys.argv.index("--scope") + 1] == "global":
+    if os.environ.get("FAKE_OPENSPEC_FAIL_GLOBAL") == "1":
+        print("boom", file=sys.stderr)
+        sys.exit(2)
+    root = pathlib.Path(sys.argv[-1]).resolve()
+    home = pathlib.Path.home()
+    version = os.environ.get("FAKE_OPENSPEC_VERSION", "1.16.0")
+    for name in SKILLS + ("openspec",):
+        d = home / ".agents" / "skills" / name
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "SKILL.md").write_text(f"# {name} {version}\n")
+        link = home / ".claude" / "skills" / name
+        link.parent.mkdir(parents=True, exist_ok=True)
+        if link.is_symlink() or link.exists():
+            if link.is_dir() and not link.is_symlink():
+                import shutil
+                shutil.rmtree(link)
+            else:
+                link.unlink()
+        link.symlink_to(d)
+    data_home = os.environ.get("XDG_DATA_HOME") or str(home / ".local" / "share")
+    registry = pathlib.Path(data_home) / "openspec" / "projects.json"
+    registry.parent.mkdir(parents=True, exist_ok=True)
+    import json
+    data = json.loads(registry.read_text()) if registry.exists() else {"projects": []}
+    data["projects"].append(str(root))
+    registry.write_text(json.dumps(data))
 elif sys.argv[1:2] == ["init"]:
     root = pathlib.Path(sys.argv[-1]).resolve()
     (root / "openspec").mkdir(parents=True, exist_ok=True)

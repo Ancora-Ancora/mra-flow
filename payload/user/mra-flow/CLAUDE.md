@@ -6,7 +6,11 @@ These apply in every project. A project's own CLAUDE.md can add to them.
 
 ## Language
 
-- Every file, code comment, issue and commit message written to a repo is in English. Converse with the user in their language.
+- Everything written to a repo or its hosting is in English, even when the conversation is in another language: files, code and comments, docs, OpenSpec artifacts, `CLAUDE.md`, skills and commands, issues, commit messages, branch names, PR titles and descriptions. Converse with the user in their language.
+
+## Repositories
+
+- State the target repo before editing. One branch and one PR per repo.
 
 ## Memory
 

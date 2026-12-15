@@ -2,7 +2,7 @@
 
 A spec-driven workflow for projects split across several code repos: an **orchestrator** repo holds the specs (OpenSpec), decisions, issues (beads) and the `mra-*` Claude Code skills; the code repos are cloned inside it. This repo packages it in two layers:
 
-- **user** (`install.sh --user`, once per machine): personal conventions for every project, orchestrator or not: handoff rules and the SessionStart hook that loads the latest handoff, language, memory, task tracking, and an `Explore` subagent (read-only search on Haiku) that overrides the built-in one. Installed into the Claude Code config dir (`~/.claude`, or `$CLAUDE_CONFIG_DIR`).
+- **user** (`install.sh --user`, once per machine): personal conventions for every project, orchestrator or not: handoff rules and the SessionStart hook that loads the latest handoff, language (English for everything written to a repo, branch names and PRs included), one branch and one PR per repo, memory, task tracking, the OpenSpec skills at user level, and an `Explore` subagent (read-only search on Haiku) that overrides the built-in one. Installed into the Claude Code config dir (`~/.claude`, or `$CLAUDE_CONFIG_DIR`).
 - **orchestrator** (`install.sh <dir>`, per orchestrator): the custom OpenSpec workflow: `mra-*` skills, the `mra-flow` schema, `mra-repo`, docs.
 
 ## Setup from scratch
@@ -87,7 +87,7 @@ git -C ~/.cache/mra-flow checkout v0.1.29
 ~/.cache/mra-flow/install.sh <orchestrator-dir>  # per orchestrator
 ```
 
-`--user` copies `mra-flow/` and `agents/Explore.md` into the Claude Code config dir, adds `@mra-flow/CLAUDE.md` to its `CLAUDE.md` and the handoff hook to its `settings.json`. The hook also git-ignores `handoff/` in each repo it runs in, through the repo's `.git/info/exclude` (shared by its worktrees), so the rule holds wherever Claude Code runs, a rebuilt dev container included.
+`--user` copies `mra-flow/` and `agents/Explore.md` into the Claude Code config dir, adds `@mra-flow/CLAUDE.md` to its `CLAUDE.md` and the handoff hook to its `settings.json`. It also runs `openspec init --scope global --tools claude` in a throwaway directory (dropped from OpenSpec's project registry afterwards) and copies the generated `openspec*` skills from `~/.agents/skills` into the config dir's `skills/` as real directories, replacing links: `~/.agents` is not persisted in a dev container, so links into it break on a rebuild. Rerun `install.sh --user` after upgrading OpenSpec to refresh them; without `openspec` on `PATH` it warns and skips this step. Run it once in every environment Claude Code runs in (each host and each dev container has its own config dir). The hook also git-ignores `handoff/` in each repo it runs in, through the repo's `.git/info/exclude` (shared by its worktrees), so the rule holds wherever Claude Code runs, a rebuilt dev container included.
 
 For an orchestrator, the installer refuses, changing nothing, if a file it would install already exists with different content. Otherwise it:
 

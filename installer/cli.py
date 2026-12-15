@@ -2,7 +2,8 @@
 
 Two layers: `install.py <orchestrator-dir>` installs the OpenSpec workflow into an
 orchestrator; `install.py --user` installs the personal harness conventions
-(handoff hook and rules, language, memory, the Explore agent) into the Claude Code config dir.
+(handoff hook and rules, language, memory, the Explore agent, the OpenSpec skills)
+into the Claude Code config dir.
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from pathlib import Path
 
 from . import InstallError
 from . import environment as env
+from . import openspec_user
 from . import reconcile as rc
 from . import shared_files as sf
 
@@ -131,8 +133,10 @@ def install_user(claude_dir: Path, package: Path = PACKAGE_ROOT) -> int:
         notes.append(f"added {sf.USER_IMPORT_LINE} to {claude_dir / 'CLAUDE.md'}")
     if sf.merge_settings(claude_dir / "settings.json", hook=sf.hook_entry(claude_dir)):
         notes.append(f"added the handoff hook to {claude_dir / 'settings.json'}")
+    skill_notes, warnings = openspec_user.install_skills(claude_dir)
+    notes += skill_notes
 
-    _report(claude_dir, version, manifest, actions, notes, [], [
+    _report(claude_dir, version, manifest, actions, notes, warnings, [
         "start a new Claude Code session to load the conventions",
     ])
     return 0
