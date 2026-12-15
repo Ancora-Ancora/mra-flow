@@ -108,14 +108,21 @@ def check_openspec_version(cwd: Path) -> list[str]:
     return []
 
 
-def check_openspec_skills(root: Path) -> None:
+def check_openspec_skills(root: Path, user_dir: Path) -> None:
+    """Each required OpenSpec skill must exist in the project (<root>/.claude/skills,
+    `openspec init --scope project`) or for the user (<user_dir>/skills, the Claude
+    Code config dir, `openspec init --scope global`); the project copy is checked first."""
+    places = (root / ".claude" / "skills", user_dir / "skills")
     missing = [n for n in REQUIRED_OPENSPEC_SKILLS
-               if not (root / ".claude" / "skills" / n / "SKILL.md").is_file()]
+               if not any((place / n / "SKILL.md").is_file() for place in places)]
     if missing:
         raise InstallError(
             "OpenSpec skills missing: " + ", ".join(missing)
-            + ". Enable those workflows in your OpenSpec profile (`openspec config profile`),"
-            " then run `openspec update` and re-run the installer")
+            + f" (looked in {places[0]} and {places[1]})."
+            " Enable those workflows in your OpenSpec profile (`openspec config profile`),"
+            " then run `openspec update` (project skills) or"
+            " `openspec init --scope global --tools claude` (user skills)"
+            " and re-run the installer")
 
 
 def ensure_openspec(root: Path) -> list[str]:

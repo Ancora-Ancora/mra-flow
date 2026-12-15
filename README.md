@@ -50,7 +50,7 @@ openspec config profile    # interactive: choose "custom" and tick at least thos
 openspec config list       # check the "workflows" list
 ```
 
-The orchestrator installer runs `openspec init` for a new orchestrator, which generates the OpenSpec skills from this profile. In an orchestrator that already exists, run `openspec update` after changing the profile to regenerate them. To upgrade OpenSpec later, rerun the `npm install` line, then `openspec update` in each orchestrator.
+The orchestrator installer runs `openspec init` for a new orchestrator, which generates the OpenSpec skills from this profile. The skills can live in the orchestrator (`.claude/skills/`, the default) or for your user (`~/.claude/skills/`, from `openspec init --scope global --tools claude`); the installer accepts each one in either place, project first. User-level skills serve every orchestrator; inside a dev container keep them under a persisted Claude Code config dir. In an orchestrator that already exists, run `openspec update` after changing the profile to regenerate them. To upgrade OpenSpec later, rerun the `npm install` line, then `openspec update` in each orchestrator.
 
 ### 4. Claude Code plugins: superpowers and mattpocock-skills
 
@@ -93,6 +93,7 @@ For an orchestrator, the installer refuses, changing nothing, if a file it would
 
 - copies the package into `.mra-flow/`, `.claude/skills/mra-*/` and `openspec/schemas/mra-flow/`, and records a checksum of each file in `.mra-flow/manifest`;
 - runs `openspec init` if there is no `openspec/` and sets `schema: mra-flow` in `openspec/config.yaml`;
+- refuses, before installing anything, if one of the OpenSpec skills `explore`, `propose`, `update-change`, `sync-specs`, `archive-change` is in neither `.claude/skills/` nor the user's `~/.claude/skills/`;
 - runs `bd init --skip-agents` and `bd setup claude` if there is no `.beads/` (note: `bd init` makes a commit), and sets `git config beads.role maintainer`;
 - adds `@.mra-flow/CLAUDE.md` to `CLAUDE.md`, the required plugins and the spec-drift and update check hooks to `.claude/settings.json`, and `.worktrees/`, `handoff/`, `.beads/issues.jsonl`, `.mra-flow/drift-state.json`, `.mra-flow/update-state.json` to `.gitignore`;
 - creates an empty, commented `mra-flow.toml`.

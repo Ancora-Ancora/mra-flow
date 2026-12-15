@@ -147,6 +147,41 @@ class InstallTest(TmpTestCase):
         self.assertIn("openspec-explore", done.stderr)
         self.assertFalse((self.orch / rc.MANIFEST_PATH).exists())
 
+    def user_skills(self, names):
+        for name in names:
+            skill = self.tmp / "home/.claude/skills" / name
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text(name)
+
+    def test_missing_openspec_skills_names_both_places(self):
+        done = self.install(FAKE_OPENSPEC_SKIP_SKILLS="1")
+        self.assertIn(str(self.orch / ".claude/skills"), done.stderr)
+        self.assertIn(str(self.tmp / "home/.claude/skills"), done.stderr)
+        self.assertIn("--scope global", done.stderr)
+
+    def test_user_level_openspec_skills_accepted(self):
+        self.user_skills(env.REQUIRED_OPENSPEC_SKILLS)
+        done = self.install(FAKE_OPENSPEC_SKIP_SKILLS="1")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertFalse((self.orch / ".claude/skills/openspec-explore").exists())
+
+    def test_openspec_skills_split_between_project_and_user(self):
+        names = env.REQUIRED_OPENSPEC_SKILLS
+        self.user_skills(names[:2])
+        for name in names[2:]:
+            (self.orch / ".claude/skills" / name).mkdir(parents=True)
+            (self.orch / ".claude/skills" / name / "SKILL.md").write_text(name)
+        done = self.install(FAKE_OPENSPEC_SKIP_SKILLS="1")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_broken_user_skill_link_does_not_count(self):
+        self.user_skills(env.REQUIRED_OPENSPEC_SKILLS[1:])
+        link = self.tmp / "home/.claude/skills" / env.REQUIRED_OPENSPEC_SKILLS[0]
+        link.symlink_to(self.tmp / "gone")
+        done = self.install(FAKE_OPENSPEC_SKIP_SKILLS="1")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn(env.REQUIRED_OPENSPEC_SKILLS[0], done.stderr)
+
     def test_executables_keep_mode(self):
         self.ok()
         self.assertTrue(os.access(self.orch / MRA_REPO, os.X_OK))

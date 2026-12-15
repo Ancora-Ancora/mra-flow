@@ -88,7 +88,7 @@ def install_orchestrator(root: Path, package: Path = PACKAGE_ROOT) -> int:
 
     notes = env.ensure_openspec(root)
     notes += roadmap
-    env.check_openspec_skills(root)
+    env.check_openspec_skills(root, claude_config_dir())
     notes += env.ensure_beads(root)
 
     rc.save_manifest(root, rc.apply(actions, payload, root, version, manifest))
