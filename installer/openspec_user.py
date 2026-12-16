@@ -5,6 +5,10 @@ links them from ~/.claude/skills. ~/.agents is not persisted in dev containers, 
 links break on a rebuild: this copies each skill into the Claude Code config dir as a real
 directory. The init runs in a throwaway directory, which is then dropped from OpenSpec's
 project registry. Rerunning refreshes the skills, e.g. after an OpenSpec CLI upgrade.
+
+The skills no mra-* skill invokes are hidden from the model (`disable-model-invocation`):
+their descriptions then stay out of every session's context, and the user can still run
+them by name. A skill an mra-* skill calls through the Skill tool must stay visible.
 """
 from __future__ import annotations
 
@@ -16,6 +20,9 @@ import tempfile
 from pathlib import Path
 
 SKILL_PREFIX = "openspec"
+# Not invoked by any mra-* skill; openspec-apply-change is replaced by /mra-build.
+HIDDEN_FROM_MODEL = ("openspec", "openspec-apply-change")
+HIDE_LINE = "disable-model-invocation: true"
 
 
 def _registry() -> Path:
@@ -49,6 +56,21 @@ def _replace_with_copy(src: Path, dest: Path) -> None:
     shutil.copytree(src, dest, symlinks=False)
 
 
+def _hide_from_model(skill_md: Path) -> None:
+    """Add `disable-model-invocation: true` to the skill's YAML front matter."""
+    text = skill_md.read_text(encoding="utf-8")
+    lines = text.splitlines(keepends=True)
+    if not lines or lines[0].strip() != "---":
+        skill_md.write_text(f"---\n{HIDE_LINE}\n---\n" + text, encoding="utf-8")
+        return
+    end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+    if end is None:
+        return
+    head = [ln for ln in lines[1:end] if not ln.startswith("disable-model-invocation:")]
+    skill_md.write_text("".join([lines[0], *head, HIDE_LINE + "\n", *lines[end:]]),
+                        encoding="utf-8")
+
+
 def install_skills(claude_dir: Path) -> tuple[list[str], list[str]]:
     """Returns (notes, warnings); never raises for a missing or failing openspec."""
     if shutil.which("openspec") is None:
@@ -79,4 +101,6 @@ def install_skills(claude_dir: Path) -> tuple[list[str], list[str]]:
     target.mkdir(parents=True, exist_ok=True)
     for skill in skills:
         _replace_with_copy(skill, target / skill.name)
+        if skill.name in HIDDEN_FROM_MODEL:
+            _hide_from_model(target / skill.name / "SKILL.md")
     return [f"installed {len(skills)} OpenSpec skills into {target} as real directories"], []

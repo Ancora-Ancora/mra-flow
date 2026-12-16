@@ -40,12 +40,28 @@ class UserLayerTest(TmpTestCase):
 
     def test_installs_openspec_skills_as_real_directories(self):
         out = self.user()
-        self.assertIn("installed 6 OpenSpec skills", out)
+        self.assertIn("installed 7 OpenSpec skills", out)
         for name in ("openspec", "openspec-explore", "openspec-propose", "openspec-update-change",
                      "openspec-sync-specs", "openspec-archive-change"):
             self.assertFalse(self.skill(name).is_symlink(), name)
             self.assertTrue((self.skill(name) / "SKILL.md").is_file(), name)
         self.assertIn("openspec init --scope global --tools claude", "\n".join(calls(self.tmp)))
+
+    def test_unused_openspec_skills_are_hidden_from_the_model(self):
+        # mra-explore, mra-sync and mra-drift call explore and sync-specs through the
+        # Skill tool, which refuses a hidden skill: only the unused ones are hidden.
+        self.user()
+        for name in ("openspec", "openspec-apply-change"):
+            text = (self.skill(name) / "SKILL.md").read_text()
+            self.assertTrue(text.startswith(f"---\nname: {name}\n"), name)
+            self.assertEqual(text.count("disable-model-invocation: true"), 1, name)
+            self.assertIn("disable-model-invocation: true\n---\n", text, name)
+        for name in ("openspec-explore", "openspec-propose", "openspec-update-change",
+                     "openspec-sync-specs", "openspec-archive-change"):
+            self.assertNotIn("disable-model-invocation", (self.skill(name) / "SKILL.md").read_text(), name)
+        self.user()  # a rerun does not add the line twice
+        self.assertEqual((self.skill("openspec") / "SKILL.md").read_text()
+                         .count("disable-model-invocation"), 1)
 
     def test_openspec_skills_survive_losing_agents_dir(self):
         self.user()
