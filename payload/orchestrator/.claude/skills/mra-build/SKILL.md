@@ -1,6 +1,6 @@
 ---
 name: mra-build
-description: Use when an OpenSpec change in an mra-flow orchestrator is tracked in beads and ready to implement in its code repos - phase 4 of the mra-flow workflow. Replaces /opsx:apply.
+description: Use when an OpenSpec change in an mra-flow orchestrator is tracked in beads and ready to implement in its code repos - phase 4 of the mra-flow workflow. Replaces the openspec-apply-change skill.
 disable-model-invocation: true
 argument-hint: <change-id>
 ---
@@ -91,5 +91,5 @@ What the controller passes:
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
 - **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.
 - Beads is the source of truth for task status; session todo lists are scratch only.
-- Do not tick `tasks.md`, and do not run `/opsx:apply`.
+- Do not tick `tasks.md`, and do not run the `openspec-apply-change` skill.
 - Do not merge, push, or open PRs here, and do not run `finishing-a-development-branch`; that is `/mra-archive`.

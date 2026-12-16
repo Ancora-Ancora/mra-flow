@@ -14,7 +14,7 @@ Colours: `mra-*` commands and the skills they call share the colour of the skill
 | <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:linear-gradient(90deg,#a5d8ff 0% 33%,#b2f2bb 33% 66%,#d0bfff 66% 100%);border:1px solid #1e1e1e;"></span> | **mixed + custom** | white box, one band per family: `/mra-roadmap`, `/mra-update`, `/mra-verify`, `/mra-qa-ui`, `/mra-hotfix`, `/mra-archive` |
 | <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:#ffc9c9;border:1px solid #1e1e1e;"></span> | **beads (`bd`)** | issue tracking steps |
 | <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:#ffd8a8;border:1px solid #1e1e1e;"></span> | **hook** | SessionStart hooks |
-| <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:#ffe3e3;border:1px solid #e03131;background-image:linear-gradient(to top right,transparent 46%,#e03131 46% 54%,transparent 54%),linear-gradient(to bottom right,transparent 46%,#e03131 46% 54%,transparent 54%);"></span> | **blocked** | `/opsx:apply`: use `/mra-build` |
+| <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:#ffe3e3;border:1px solid #e03131;background-image:linear-gradient(to top right,transparent 46%,#e03131 46% 54%,transparent 54%),linear-gradient(to bottom right,transparent 46%,#e03131 46% 54%,transparent 54%);"></span> | **blocked** | `openspec-apply-change`: use `/mra-build` |
 
 ## 1. Phases
 
@@ -49,7 +49,7 @@ flowchart LR
     drift(["<b class='t'>/mra-drift</b><br/>any time · read-only"]):::optional
     proto(["<b class='t'>/mra-prototype</b><br/>stuck on design · new UI<br/><b>Matt Pocock</b><br/>prototype<br/>domain-modeling"]):::mpwrapopt
     research(["<b class='t'>/mra-research</b><br/>stuck on a fact<br/><b>Matt Pocock</b><br/>research"]):::mpwrapopt
-    apply["<span class='x'>/opsx:apply<br/>blocked</span>"]:::blocked
+    apply["<span class='x'>openspec-apply-change<br/>blocked</span>"]:::blocked
 
     explore -. decisions to make .-> grill
     explore -. effort larger than one change .-> roadmap

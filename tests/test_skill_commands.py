@@ -91,6 +91,13 @@ class QaUiTest(unittest.TestCase):
         self.assertEqual(done.returncode, 2)
         self.assertIn("unknown role ghost", done.stderr)
 
+class NoRemovedOpenSpecCommandsTest(unittest.TestCase):
+    def test_payload_names_no_opsx_command(self):
+        # OpenSpec 2.0 removed the /opsx:* slash commands; each is now a skill.
+        hits = [str(f.relative_to(PAYLOAD)) for f in PAYLOAD.rglob("*")
+                if f.is_file() and "/opsx:" in f.read_text(encoding="utf-8", errors="ignore")]
+        self.assertEqual(hits, [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -32,7 +32,7 @@ Every feature goes through the `mra-flow` workflow (diagram: `.mra-flow/docs/mra
 
 Rules:
 
-- Never implement through `/opsx:apply` or the `openspec-apply-change` skill: implementation is `/mra-build`.
+- Never implement through the `openspec-apply-change` skill: implementation is `/mra-build`.
 - An `mra-*` command whose argument is a question instead of what its argument hint asks for gets an answer in the context of the current phase; the phase is not restarted.
 - Write code only in `.worktrees/<change-id>/<key>` (or `.worktrees/hotfix-<bd-id>/<key>` for `/mra-hotfix`, `.worktrees/proto-<slug>/<key>` for `/mra-prototype`), never in this repo and never on the code repos' main branch.
 - Never edit `.claude/skills/mra-*` or `.mra-flow/` here: they are an installed copy, changed only through `/mra-flow-change` and `/mra-flow-update`.
@@ -40,7 +40,7 @@ Rules:
 - A module that other changes will reuse, or a seam, gets its interface designed before it is specified (`mattpocock-skills:codebase-design`, design it twice); see `.mra-flow/docs/agents/module-design.md`.
 - The project has one initiative, `go-live` unless named otherwise on `/mra-roadmap`, and every change is one of its slices; an effort too large for one change gets its slices first with `/mra-roadmap`. Any phase that finds a **roadmap impact** records it on the change's epic and recommends `/mra-roadmap` with a ready prompt; only `/mra-roadmap` changes the roadmap and creates epics. See *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md`.
 - Before `/mra-grill` or `/mra-propose` on a capability that already has a spec, and after `/mra-hotfix` or a manual change to specified behaviour, run `/mra-drift <capability>` (spec drift).
-- The other `/opsx:*` and `/mattpocock-skills:*` commands stay available for one-off use; the `mra-*` commands are the default path.
+- The other `openspec-*` skills and `/mattpocock-skills:*` commands stay available for one-off use; the `mra-*` commands are the default path.
 
 ### How this overrides the beads defaults
 
