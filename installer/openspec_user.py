@@ -79,8 +79,10 @@ def install_skills(claude_dir: Path) -> tuple[list[str], list[str]]:
     work = Path(tempfile.mkdtemp(prefix="mra-flow-openspec-"))
     try:
         done = subprocess.run(
+            # --force: the copies in the config dir are mra-flow's (real dirs, some hidden from
+            # the model), not user edits; OpenSpec >= 2.4 refuses to replace them without it.
             ["openspec", "init", "--scope", "global", "--tools", "claude", "--no-animation",
-             str(work)],
+             "--force", str(work)],
             cwd=work, stdin=subprocess.DEVNULL, capture_output=True, text=True)
         if done.returncode != 0:
             detail = (done.stderr or done.stdout or "").strip().splitlines()

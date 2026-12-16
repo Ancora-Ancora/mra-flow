@@ -46,6 +46,15 @@ class UserLayerTest(TmpTestCase):
             self.assertFalse(self.skill(name).is_symlink(), name)
             self.assertTrue((self.skill(name) / "SKILL.md").is_file(), name)
         self.assertIn("openspec init --scope global --tools claude", "\n".join(calls(self.tmp)))
+        self.assertIn("--force", "\n".join(calls(self.tmp)))
+
+    def test_rerun_replaces_managed_copies_that_openspec_sees_as_edits(self):
+        # OpenSpec >= 2.4 refuses to overwrite real skill dirs it did not write (the
+        # copies, some hidden from the model) unless init gets --force.
+        self.user()
+        out = self.user()
+        self.assertNotIn("warning:", out)
+        self.assertIn("installed 7 OpenSpec skills", out)
 
     def test_unused_openspec_skills_are_hidden_from_the_model(self):
         # mra-explore, mra-sync and mra-drift call explore and sync-specs through the

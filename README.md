@@ -41,6 +41,8 @@ npm install -g @fission-ai/openspec@latest
 openspec --version         # must be >= 1.16.0
 ```
 
+Keep OpenSpec at its latest release: mra-flow is tested with 2.4.1 and the installer warns only on a newer major release (3.x). After an upgrade, rerun `install.sh --user` to regenerate the user-level skills; it passes `--force` to `openspec init`, because OpenSpec 2.4+ otherwise refuses to replace the copies mra-flow keeps in the config dir.
+
 If `npm install -g` fails with a permission error, point npm at a user prefix (`npm config set prefix ~/.npm-global` and add `~/.npm-global/bin` to `PATH`) instead of using `sudo`.
 
 The `mra-*` skills call the OpenSpec workflows `explore`, `propose`, `update`, `sync` and `archive`. Enable them in your global profile:

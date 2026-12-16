@@ -19,7 +19,18 @@ elif sys.argv[1:2] == ["init"] and "--scope" in sys.argv and \
     root = pathlib.Path(sys.argv[-1]).resolve()
     home = pathlib.Path.home()
     version = os.environ.get("FAKE_OPENSPEC_VERSION", "1.16.0")
-    for name in SKILLS + ("openspec", "openspec-apply-change"):
+    names = SKILLS + ("openspec", "openspec-apply-change")
+    # Like OpenSpec 2.4: a real skill dir in ~/.claude/skills that differs from what init
+    # would write counts as a user edit, and init refuses it unless --force is given.
+    if "--force" not in sys.argv:
+        edited = [n for n in names
+                  if (home / ".claude" / "skills" / n).is_dir()
+                  and not (home / ".claude" / "skills" / n).is_symlink()]
+        if edited:
+            print("Global skills were left unchanged. Save your edits outside the listed skill "
+                  "folders before retrying. Use --force to discard them.", file=sys.stderr)
+            sys.exit(1)
+    for name in names:
         d = home / ".agents" / "skills" / name
         d.mkdir(parents=True, exist_ok=True)
         (d / "SKILL.md").write_text(f"---\nname: {name}\ndescription: {name} skill\n---\n\n"

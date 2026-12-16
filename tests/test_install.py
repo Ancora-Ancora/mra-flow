@@ -137,9 +137,13 @@ class InstallTest(TmpTestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("older than the required 1.16.0", done.stderr)
         self.assertEqual(snapshot(self.orch), before)
-        done = self.install(FAKE_OPENSPEC_VERSION="1.17.0")
+        for quiet in ("1.17.0", "2.4.1", "2.9.3"):  # same or older major: no warning
+            done = self.install(FAKE_OPENSPEC_VERSION=quiet)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertNotIn("newer major release", done.stdout, quiet)
+        done = self.install(FAKE_OPENSPEC_VERSION="3.0.0")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertIn("newer than the tested 1.16.0", done.stdout)
+        self.assertIn("OpenSpec 3.0.0 is a newer major release than the tested 2.4.1", done.stdout)
 
     def test_missing_openspec_skills_refuse(self):
         done = self.install(FAKE_OPENSPEC_SKIP_SKILLS="1")

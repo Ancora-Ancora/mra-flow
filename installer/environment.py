@@ -11,7 +11,7 @@ from . import InstallError
 
 PYTHON_MIN = (3, 11)
 OPENSPEC_MIN = (1, 16, 0)     # below: refuse
-OPENSPEC_TESTED = (1, 16, 0)  # above: warn
+OPENSPEC_TESTED = (2, 4, 1)   # a newer major: warn; newer minor and patch releases pass
 REQUIRED_TOOLS = ("git", "bd", "openspec")
 REQUIRED_OPENSPEC_SKILLS = (
     "openspec-explore",
@@ -101,8 +101,8 @@ def check_openspec_version(cwd: Path) -> list[str]:
     if found < OPENSPEC_MIN:
         raise InstallError(f"OpenSpec {_version(found)} is older than the required "
                            f"{_version(OPENSPEC_MIN)}; upgrade it first")
-    if found > OPENSPEC_TESTED:
-        return [f"OpenSpec {_version(found)} is newer than the tested "
+    if found[0] > OPENSPEC_TESTED[0]:
+        return [f"OpenSpec {_version(found)} is a newer major release than the tested "
                 f"{_version(OPENSPEC_TESTED)}; if an mra-* skill misbehaves, "
                 "update mra-flow or report it"]
     return []
