@@ -29,7 +29,7 @@ If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of
    Do not add `--deps discovered-from:<epic>`: `--parent` already links the epic, and bd rejects a second dependency on the same issue.
    A Plan check mismatch is filed with the label `plan-drift` instead of `repo:<key>` (add `repo:<key>` only when the task names one): `-l plan-drift,verify`.
 9. Record the outcome: `bd update <epic> --append-notes "verify <date>: PASS|FAIL, <n> bugs, qa-ui: <result>, <key>@<commit> suite green|red, ..., <commands run>"` and `bd update <epic> --set-metadata models="<existing value>; verify=<model>; qa-ui=<model>"` (append to what build recorded; see *Record* in `.mra-flow/docs/agents/model-display.md`).
-10. End with a pass/fail table per check; then the `Roadmap impact:` lines, if a finding is work of its own rather than a bug of this change (record each on the epic, *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md`), with their `/mra-roadmap` prompt; then the next command: `/mra-update <change-id>` if `plan-drift` bugs are open (reconcile the plan before fixing code), else `/mra-fix <change-id>` if bugs are open, else `/mra-archive <change-id>`.
+10. End with a pass/fail table per check; then the `Roadmap impact:` lines, if a finding is work of its own rather than a bug of this change (record each on the epic, *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md`), with their `/mra-roadmap` prompt; then the next command: `/mra-update <change-id>` if `plan-drift` bugs are open (reconcile the plan before fixing code), else `/mra-fix <change-id> /c` if bugs are open, else `/mra-archive <change-id> /c`.
 
 ## Rules
 

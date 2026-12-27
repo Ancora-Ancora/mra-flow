@@ -54,7 +54,7 @@ Only create worktrees for repos that have tasks (a `repo:<key>` label on an open
    - any other defect or improvement: `bd create "<finding>" -t <bug|task> -l repo:<key>,needs-triage --deps discovered-from:<current id>`, outside the epic; leave it alone and list it at the end;
    - work that deserves its own slice (*Roadmap impact* in `.mra-flow/docs/agents/roadmap.md`: outside the proposal, or an effort of its own): record it on the epic, do not build it, continue; the same for a final-review finding of that size;
    - a **spec gap** (the spec or design is wrong, or silent on behaviour a task must decide): stop the task, tell the user, and run the `/mra-update <change-id>` steps (artifacts, then beads reconcile). Then update the stale `plan.md` tasks, print the progress block again (the added or removed tasks change its counts and hours left), and resume. Never settle a spec gap in code alone.
-10. When every task issue of the epic is closed, say that the full suite has not run yet (`/mra-verify` runs it), list the other work found and left alone, and end with the `Roadmap impact:` lines recorded during the build, if any, with their `/mra-roadmap` prompt, and the next command: `/mra-verify <change-id>`.
+10. When every task issue of the epic is closed, say that the full suite has not run yet (`/mra-verify` runs it), list the other work found and left alone, and end with the `Roadmap impact:` lines recorded during the build, if any, with their `/mra-roadmap` prompt, and the next command: `/mra-verify <change-id> /c`.
 
 ## Progress bar
 

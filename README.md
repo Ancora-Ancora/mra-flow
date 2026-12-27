@@ -100,7 +100,7 @@ For an orchestrator, the installer refuses, changing nothing, if a file it would
 - adds `@.mra-flow/CLAUDE.md` to `CLAUDE.md` (it stays short, since it loads in every session; the full layout, tools, hook mechanics and conventions are in `.mra-flow/docs/agents/orchestrator.md`, read on demand), the required plugins and the spec-drift and update check hooks to `.claude/settings.json`, and `.worktrees/`, `handoff/`, `.beads/issues.jsonl`, `.mra-flow/drift-state.json`, `.mra-flow/update-state.json` to `.gitignore`;
 - creates an empty, commented `mra-flow.toml`.
 
-It never rewrites `mra-flow.toml`, `GLOSSARY.md`, `docs/adr/`, `docs/roadmap/` or `openspec/specs/`. Review the result with `git status` and commit it.
+It never rewrites `mra-flow.toml`, `GLOSSARY.md`, `docs/adr/`, `docs/grill/`, `docs/roadmap/` or `openspec/specs/`. Review the result with `git status` and commit it.
 
 ## Verify
 

@@ -20,11 +20,12 @@ Answer the factual question in `$ARGUMENTS` from **primary sources**, and save t
    While its background agent reads, carry on with the calling phase on other questions.
 4. **Review the note** when the agent finishes: every question answered or listed under Open points, every claim cited, versions matching the ones in use. Fix gaps before going on.
 5. **Hand the facts back.** Summarize the answers for the user in two or three lines each and say which decision each one unblocks. If `--change` names a change tracked in beads (`bd list -t epic -l openspec:<change-id>`), also `bd update <epic> --append-notes "research: docs/research/<file> - <one-line answer>"`.
-6. End with the note's path and the command to resume: back to `/mra-grill`, `/mra-propose <change-id>` or `/mra-update <change-id>`. The ADR, carried decision or `design.md` that uses a finding cites the note's path.
+   When the change it serves is known (`--change`, or the grill or update in progress), also write each answer a decision rests on to *Verified facts* of `docs/grill/<change-id>.md`, with the note's path, and close the open point it answers (`.mra-flow/docs/agents/grill-file.md`).
+6. End with the note's path and the command to resume: back to `/mra-grill <change-id> /c` (it resumes from the grill file; or simply go on here, when this conversation is the grill), `/mra-propose <change-id> /c` or `/mra-update <change-id>`. The ADR, grill file entry or `design.md` that uses a finding cites the note's path.
 
 ## Rules
 
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
-- Write only the research note (and the epic note in step 5); create no ADR, spec or beads issue here.
-- Do not commit; list the note and let the user decide.
+- Write only the research note, the grill file's facts and the epic note (step 5); create no ADR, spec or beads issue here.
+- Do not commit; list the changed files and let the user decide.
 - Write the note in English; report to the user in their language.

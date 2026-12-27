@@ -2,7 +2,7 @@
 
 ## Orchestrator
 
-This repo is an **orchestrator**: it holds no application code. It keeps `openspec/` (specs, changes, the `mra-flow` schema), the domain docs (`GLOSSARY.md`, `docs/adr/`), `docs/roadmap/`, `docs/research/`, `docs/prototypes/`, the beads issues of all code repos (`.beads/`) and the installed mra-flow (`.claude/skills/mra-*`, `.mra-flow/`). `mra-flow.toml` registers the code repos, each a separate git repo cloned at its `path`; `.mra-flow/bin/mra-repo list` prints them in integration order. Build, test and stack conventions live in each code repo's own `CLAUDE.md`.
+This repo is an **orchestrator**: it holds no application code. It keeps `openspec/` (specs, changes, the `mra-flow` schema), the domain docs (`GLOSSARY.md`, `docs/adr/`), `docs/roadmap/`, `docs/grill/`, `docs/research/`, `docs/prototypes/`, the beads issues of all code repos (`.beads/`) and the installed mra-flow (`.claude/skills/mra-*`, `.mra-flow/`). `mra-flow.toml` registers the code repos, each a separate git repo cloned at its `path`; `.mra-flow/bin/mra-repo list` prints them in integration order. Build, test and stack conventions live in each code repo's own `CLAUDE.md`.
 
 Full layout, helper tools (`mra-repo`, `mra-effort`, `mra-progress`), the drift and update hooks, changing mra-flow itself and the agent skill conventions: `.mra-flow/docs/agents/orchestrator.md`.
 
@@ -14,7 +14,7 @@ Every feature goes through the `mra-flow` workflow (diagram: `.mra-flow/docs/mra
 |---|---|---|
 | (optional) explore | `/mra-explore [idea]` | understanding only, nothing written |
 | (optional) roadmap | `/mra-roadmap <topic> \| <initiative> \| --from <map> \| --retro` | `docs/roadmap/<initiative>.md`, initiative and slice epics |
-| 1. grill | `/mra-grill <topic>` | `GLOSSARY.md` terms, ADRs |
+| 1. grill | `/mra-grill <topic>` | `docs/grill/<change-id>.md` (every decision), `GLOSSARY.md` terms, ADRs |
 | 2. propose | `/mra-propose <change-id>` | OpenSpec change: proposal, specs, design, tasks |
 | 3. track | `/mra-track <change-id>` | beads epic + one issue per task |
 | 4. build | `/mra-build <change-id>` | code in the worktrees, one commit per issue |
@@ -26,7 +26,7 @@ Every feature goes through the `mra-flow` workflow (diagram: `.mra-flow/docs/mra
 | rare | `/mra-hotfix <bd-id \| bug>` | bug in an archived feature fixed test-first, verified and integrated |
 | any time | `/mra-drift [capability]` | drift report: specs vs. real code, read-only |
 | stuck on a fact | `/mra-research <question> [--change <id>]` | cited note in `docs/research/` |
-| stuck on design, or a new UI screen | `/mra-prototype <question>` | note in `docs/prototypes/`, verdict as ADR or carried decision |
+| stuck on design, or a new UI screen | `/mra-prototype <question>` | note in `docs/prototypes/`, verdict in the grill file, or also an ADR |
 | any time | `/mra-flow-version-check`, `/mra-flow-update [X.Y.Z] [--user]`, `/mra-flow-change <description>` | check, install or change mra-flow itself |
 | end of session | `/mattpocock-skills:handoff [next focus]` | `handoff/ho-<datetime>.md`, auto-loaded once by the next session |
 
@@ -34,6 +34,7 @@ Rules:
 
 - Never implement through the `openspec-apply-change` skill: implementation is `/mra-build`.
 - An `mra-*` command whose argument is a question instead of what its argument hint asks for gets an answer in the context of the current phase; the phase is not restarted.
+- Decisions live in files, never only in the conversation: every outcome goes to `docs/grill/<change-id>.md` as it is reached, and `/mra-propose` reads only that. See `.mra-flow/docs/agents/grill-file.md`.
 - A trailing `/c` on a phase command (`/mra-verify <change-id> /c`) runs `/clear` first and proposes the command again (the `mra-clear` mod): see *Clearing before a command* in `.mra-flow/docs/agents/orchestrator.md`.
 - Write code only in `.worktrees/<change-id>/<key>` (or `.worktrees/hotfix-<bd-id>/<key>` for `/mra-hotfix`, `.worktrees/proto-<slug>/<key>` for `/mra-prototype`), never in this repo and never on the code repos' main branch.
 - Never edit `.claude/skills/mra-*` or `.mra-flow/` here: they are an installed copy, changed only through `/mra-flow-change` and `/mra-flow-update`.

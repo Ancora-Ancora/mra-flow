@@ -51,10 +51,11 @@ artifacts:
         Skip silently if they do not exist yet.
       - Use glossary terms exactly; do not drift to synonyms it rules out.
       - Cite relevant ADRs in **Why** (e.g. "per ADR-0003").
-      - Fold in the carried decisions from the `/mra-grill` close summary
-        (decisions not ADR-worthy, e.g. an API contract or a tool choice).
+      - Fold in every decision of `docs/grill/<change-id>.md`, the grill
+        file, never of the conversation (format:
+        `.mra-flow/docs/agents/grill-file.md`).
       - If the change rests on design decisions that were never grilled
-        (no ADR, terms missing from the glossary), tell the user and suggest
+        (not in the grill file), tell the user and suggest
         running `/mra-grill` first. Do not invent the
         decisions yourself.
 

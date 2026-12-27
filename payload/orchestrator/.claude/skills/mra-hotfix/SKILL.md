@@ -35,7 +35,7 @@ If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of
 7. **Integrate.** Per touched repo, in integration order (`.mra-flow/bin/mra-repo list`: dependencies first): if `.mra-flow/bin/mra-repo integration` prints a command, ask the user to integrate or keep, and integrate with `.mra-flow/bin/mra-repo integrate <key> hotfix/<bd-id>` (its last output line is the outcome; a non-zero exit → stop and report, never retry); otherwise call the Skill tool with `superpowers:finishing-a-development-branch` and let the user choose (merge locally, push + PR, keep); skip its test run when the branch is still at the commit step 6 verified. If a push needs credentials, look for notes with `bd memories push`. "Keep" → stop here; the issue stays in progress.
 8. **Close:** `bd close <id> --reason "<root cause + fix>; <repo>: <sha/PR>"`, then `bd update <id> --set-metadata models="<role>=<model>; ..."` (see *Record* in `.mra-flow/docs/agents/model-display.md`).
 9. **Notify active changes.** For each integrated repo, list its `change/*` worktrees (`git -C <path> worktree list`). For each such change, find its epic (`bd list -t epic -l openspec:<change-id>`) and append: `bd update <epic> --append-notes "hotfix <id> merged into <repo> main <sha>: merge main into change/<change-id> before /mra-verify"`. Leave the change branches untouched.
-10. **Spec drift check.** The fix just changed code behind `<capability>`'s main spec. Recommend `/mra-drift <capability>` to confirm the spec still matches after the fix; the user decides whether to run it now or later.
+10. **Spec drift check.** The fix just changed code behind `<capability>`'s main spec. Recommend `/mra-drift <capability> /c` to confirm the spec still matches after the fix; the user decides whether to run it now or later.
 11. End with a summary: root cause, fix, verify evidence, integration per repo, epics notified, and the roadmap impact, if the bug showed work of its own (a redesign, a missing capability): recorded on the epic of the change the bug belongs to, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says, with its `/mra-roadmap` prompt.
 
 ## Escalate
@@ -44,7 +44,8 @@ The spec is wrong or silent, so the fix needs new behaviour: stop before any fix
 
 1. `bd update <id> --append-notes "escalated: spec gap: <what the spec misses>"`; the issue stays open.
 2. Remove the hotfix worktrees and the `hotfix/<bd-id>` branches (they hold no commits).
-3. End with the next command: `/mra-grill <topic>` if decisions are open, else `/mra-propose <change-id>`. Once `/mra-track` creates the epic, attach the bug: `bd update <id> --parent <epic>`.
+3. Write what the bug showed to `docs/grill/<change-id>.md` (`.mra-flow/docs/agents/grill-file.md`): the facts with their evidence, the behaviour the user already decided, the rest as open points.
+4. End with the next command: `/mra-grill <change-id> /c` if decisions are open, else `/mra-propose <change-id> /c`. Once `/mra-track` creates the epic, attach the bug: `bd update <id> --parent <epic>`.
 
 ## Rules
 

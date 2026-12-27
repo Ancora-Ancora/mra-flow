@@ -25,10 +25,10 @@ Never in `/mra-build`: once tasks and a plan exist, a preview means redoing spec
 
 ## How it is recorded
 
-Every new or changed screen ends with exactly one of these lines, in the grill close summary and then in the `## UI` section of `design.md`:
+Every new or changed screen ends with exactly one of these lines, in the *UI* section of the grill file (`grill-file.md`) and then in the `## UI` section of `design.md`:
 
 - `preview: prototype docs/prototypes/<slug>.md` — a prototype verdict;
-- `preview: sketch accepted` — a sketch the user accepted (the sketch itself goes into `design.md` under the screen, as an ASCII block);
+- `preview: sketch accepted` — a sketch the user accepted (the sketch itself goes into the grill file and then into `design.md` under the screen, as an ASCII block);
 - `preview: declined (<reason>)` — the user declined.
 
 ## The prototype note
@@ -43,7 +43,7 @@ Every new or changed screen ends with exactly one of these lines, in the grill c
 - Branch: <key> `prototype/<slug>` at `<sha>`
 - Screens: <route> - <what the user sees>, one line each
 - Screenshots: `docs/prototypes/<slug>/<n>-<screen>-<viewport>.png`
-- Recorded as: ADR `docs/.../adr/NNNN-...md` | carried decision for `<change-id>`
+- Recorded as: ADR `docs/.../adr/NNNN-...md` | `docs/grill/<change-id>.md` D<n>
 ```
 
 Screenshots are taken from the accepted prototype for each screen it covers, `desktop` and, when the screen is used on phones, `mobile`. `/mra-propose` and `/mra-update` read the note and cite it in `design.md`; `/mra-qa-ui` uses its screenshots as the visual reference of those screens.

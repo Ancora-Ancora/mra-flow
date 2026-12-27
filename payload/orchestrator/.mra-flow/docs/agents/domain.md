@@ -36,6 +36,7 @@ Single-context:
 ├── docs/adr/
 │   ├── 0001-example-decision.md
 │   └── 0002-another-decision.md
+├── docs/grill/                     ← decisions of each open change (/mra-grill)
 ├── docs/research/                  ← cited research notes (/mra-research)
 ├── openspec/
 ├── mra-flow.toml                   ← the code repos and their dependencies
@@ -59,6 +60,7 @@ Multi-context:
 │   └── <repo-key>/
 │       ├── GLOSSARY.md
 │       └── adr/
+├── docs/grill/                     ← decisions of each open change (/mra-grill)
 ├── docs/research/                  ← cited research notes (/mra-research)
 ├── openspec/
 │   └── specs/                      ← capability names may be prefixed by context: <repo-key>/<capability>, unprefixed when spanning repos

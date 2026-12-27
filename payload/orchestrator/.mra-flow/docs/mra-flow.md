@@ -134,7 +134,7 @@ flowchart TB
         direction TB
         gr["<b class='t'>/mra-grill</b>"]:::mpwrap --> gr1["mattpocock-skills:grilling"]:::mp
         gr --> gr2["mattpocock-skills:domain-modeling"]:::mp
-        gr1 & gr2 --> grA["GLOSSARY.md<br/>docs/adr/NNNN-*.md<br/>carried decisions → /mra-propose"]:::art
+        gr1 & gr2 --> grA["docs/grill/#lt;change-id#gt;.md, answer by answer → /mra-propose<br/>GLOSSARY.md<br/>docs/adr/NNNN-*.md"]:::art
     end
     subgraph PR["<b class='t'>/mra-propose</b>"]
         direction TB
@@ -213,7 +213,7 @@ flowchart TB
         ar["<b class='t'>/mra-archive</b><br/><span class='bos'>OpenSpec</span><span class='bsp'>superpowers</span><span class='bcu'>custom</span>"]:::striped --> ar0["drift gate<br/>colleagues' commits since merge-base → /mra-drift --exclude-change"]:::step
         ar0 -. "blocks: touched requirement · DRIFT-CODE · same files" .-> ar0b["<b class='t'>/mra-update</b> · /mra-fix · rebase<br/>→ /mra-verify"]:::phase
         ar0 --> ar1["superpowers:finishing-a-development-branch<br/>per repo, in integration order"]:::sp
-        ar1 --> ar2["openspec-archive-change<br/>syncs specs"]:::os
+        ar1 --> ar2["grill file → change folder<br/>openspec-archive-change<br/>syncs specs"]:::os
         ar2 --> ar3["bd close epic"]:::bd
         ar3 --> arA["merge / PR per repo<br/>openspec/specs/ updated · epic closed"]:::art
     end
@@ -252,10 +252,10 @@ flowchart LR
     pt["<b class='t'>/mra-prototype</b>"]:::mpwrap --> pt1["git worktree<br/>.worktrees/proto-#lt;slug#gt; · branch prototype/#lt;slug#gt;"]:::sp
     pt1 --> pt2["mattpocock-skills:prototype<br/>logic or UI"]:::mp
     pt2 --> ptN["docs/prototypes/#lt;slug#gt;.md + screenshots<br/>read by design.md and /mra-qa-ui"]
-    ptN --> pt3["mattpocock-skills:domain-modeling<br/>verdict → ADR or carried decision"]:::mp
+    ptN --> pt3["mattpocock-skills:domain-modeling<br/>verdict → grill file, or also an ADR"]:::mp
     pt3 --> pt4["bd update epic --append-notes<br/>only if the change is tracked"]:::bd
     rs["<b class='t'>/mra-research</b>"]:::mpwrap --> rs1["mattpocock-skills:research<br/>background agent · primary sources"]:::mp
-    rs1 --> rsA["docs/research/YYYY-MM-DD-#lt;slug#gt;.md<br/>cited by ADRs and design.md"]
+    rs1 --> rsA["docs/research/YYYY-MM-DD-#lt;slug#gt;.md<br/>facts → grill file · cited by ADRs and design.md"]
     rs1 --> rs2["bd update epic --append-notes<br/>only with --change"]:::bd
 ```
 

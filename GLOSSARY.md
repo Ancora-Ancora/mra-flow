@@ -36,6 +36,10 @@ _Avoid_: API spec, interface doc
 One feature or fix carried through the workflow phases, from proposal to archive.
 _Avoid_: Feature branch, ticket, story
 
+**Grill file**:
+The record of everything decided about a change before its proposal, written answer by answer (`docs/grill/<change-id>.md`) and archived with the change.
+_Avoid_: Carried decisions, close summary, notes
+
 **Initiative**:
 An effort too large for one change, cut into slices by a roadmap.
 _Avoid_: Program, project, theme

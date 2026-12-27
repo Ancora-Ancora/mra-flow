@@ -72,7 +72,7 @@ The initiative is the one roadmap in `docs/roadmap/`, whatever its name. When th
    - prototype notes in `docs/prototypes/` and research notes in `docs/research/` written during the session;
    - `bd epic status` for the initiative epic (every change epic is its child);
    - in retro mode, the actual hours per done slice and the hours so far of the in-progress ones;
-   - the next command: `/mra-grill <change-id of the first slice with no open dependency>`.
+   - the next command: `/mra-grill <change-id of the first slice with no open dependency> /c`.
 
 ## Rules
 

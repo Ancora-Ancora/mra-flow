@@ -7,7 +7,7 @@ argument-hint: [capability] [--since <date|commit>] [--exclude-change <change-id
 
 # mra-drift — check specs against the real code
 
-Check whether `openspec/specs/` still describes the real behaviour of the code in `$ARGUMENTS`. Read-only: never edit, create or commit any file, and never touch beads; the one exception is step 11, which records the check in the SessionStart hook's state file.
+Check whether `openspec/specs/` still describes the real behaviour of the code in `$ARGUMENTS`. Read-only: never edit, create or commit any file, and never touch beads. Two exceptions: what the user says yes to in step 10, and step 11, which records the check in the SessionStart hook's state file.
 
 If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of what follows, tell the user to run `/clear`, then this command without `/c`.
 
@@ -31,14 +31,14 @@ If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of
 8. Flag in-flight work on the same capability: an open `openspec/changes/<change-id>/specs/<capability>/`, or a `.worktrees/*` branch touching its repos — a finding there may already be in progress elsewhere. Skip the change named by `--exclude-change` (and its worktrees): it is the caller's own change, e.g. `/mra-archive`'s drift gate.
 9. Report, per capability: a table (requirement/scenario, status, evidence as `file:line`, related commit hash and author), then a short summary with counts.
 10. Recommend next steps, without executing them:
-    - DRIFT-SPEC → a spec-only change: `/mra-propose sync-<capability>-spec-<YYYYMMDD>`, then the Skill tool `openspec-sync-specs` if the correction is needed before other work, and finally the Skill tool `openspec-archive-change` directly — no `/mra-track`, `/mra-build` or `/mra-verify`: there are no code tasks and nothing to track in beads.
+    - DRIFT-SPEC → a spec-only change: `/mra-propose sync-<capability>-spec-<YYYYMMDD>`, then the Skill tool `openspec-sync-specs` if the correction is needed before other work, and finally the Skill tool `openspec-archive-change` directly, after moving its grill file to `openspec/changes/<change-id>/grill.md` — no `/mra-track`, `/mra-build` or `/mra-verify`: there are no code tasks and nothing to track in beads.
     - DRIFT-CODE → a beads bug: `/mra-fix <change-id>` if the capability's change still has an open epic, else `/mra-hotfix`.
     - UNSPECIFIED in an area about to change → include it as an ADDED requirement in the next `/mra-propose`.
-    Ask the user before starting any of them.
+    Ask the user before starting any of them. This report lives only in the conversation, so on their yes first write down what the next command reads: for a spec-only change, `docs/grill/sync-<capability>-spec-<YYYYMMDD>.md` (`.mra-flow/docs/agents/grill-file.md`) with one decision per DRIFT-SPEC (the behaviour to specify, evidence, commit) and the UNSPECIFIED items they want added; for a DRIFT-CODE, the beads bug with the evidence. Then give the command with `/c`.
 11. Only when run without a capability argument (every capability checked, or none exists): acknowledge the commits the SessionStart drift check reported, `python3 .mra-flow/hooks/check-drift.py ack`, so it stops asking about them. With a capability argument, skip this: the other capabilities are unchecked.
 
 ## Rules
 
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
-- Read-only: never edit, create or commit any file, and never create or update a beads issue; only step 11 writes, to `.mra-flow/drift-state.json` (local, git-ignored), through `check-drift.py ack`.
+- Read-only: never edit, create or commit any file, and never create or update a beads issue, except the grill file or bug of step 10 after the user's yes (never when another skill runs these steps); step 11 writes only to `.mra-flow/drift-state.json` (local, git-ignored), through `check-drift.py ack`.
 - Report in the user's language; any artifact created afterwards is written in English.
