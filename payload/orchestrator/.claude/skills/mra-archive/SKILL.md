@@ -9,6 +9,8 @@ argument-hint: <change-id>
 
 Integrate each repo's branch, then archive the OpenSpec change and close the beads epic.
 
+If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of what follows, tell the user to run `/clear`, then this command without `/c`.
+
 ## Steps
 
 1. **Preconditions** (stop and report if any fails):

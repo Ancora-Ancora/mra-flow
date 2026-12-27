@@ -9,6 +9,8 @@ argument-hint: <topic or idea to grill>
 
 Stress-test the idea in `$ARGUMENTS` and record its outcomes as domain docs, before any spec is written.
 
+If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of what follows, tell the user to run `/clear`, then this command without `/c`.
+
 ## Steps
 
 1. Ground yourself first: read the glossaries and ADRs of the domain-docs layout in use (`.mra-flow/docs/agents/domain.md`: `GLOSSARY.md` + `docs/adr/`, or the contexts listed in `docs/GLOSSARY-MAP.md`), the capability list (`openspec list --specs`), the registered repos (`.mra-flow/bin/mra-repo list`), and the roadmaps (`docs/roadmap/*.md`). Skip silently whatever does not exist yet. If no repos are registered, recommend `.mra-flow/bin/mra-repo add <key> <remote> --description "..."` before grilling: step 5 needs them to ask which repos a decision binds. Proceed if the user declines.

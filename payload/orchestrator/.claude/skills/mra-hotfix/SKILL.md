@@ -9,6 +9,8 @@ argument-hint: <bd-id | bug description>
 
 One bug, one cycle: track, isolate, diagnose, fix test-first, verify, integrate. The binding spec is the main spec in `openspec/specs/`; this path never edits `openspec/`. A bug whose spec is wrong or silent leaves through *Escalate*.
 
+If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of what follows, tell the user to run `/clear`, then this command without `/c`.
+
 ## Layout
 
 | Item | Value |

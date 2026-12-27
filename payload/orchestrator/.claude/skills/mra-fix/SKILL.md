@@ -9,6 +9,8 @@ argument-hint: <change-id> [bug description]
 
 Fix the change's open bugs one at a time, root cause first, test first.
 
+If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of what follows, tell the user to run `/clear`, then this command without `/c`.
+
 ## Steps
 
 1. If `$ARGUMENTS` includes a bug description, file it first: `bd create "<bug>" -t bug --parent <epic> -l repo:<key> -d "<repro>"` (ask which repo if unclear).

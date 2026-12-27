@@ -9,6 +9,8 @@ argument-hint: <change-id>
 
 Turn `openspec/changes/<change-id>/tasks.md` into a beads epic with one child issue per task. Conventions: `.mra-flow/docs/agents/issue-tracker.md`.
 
+If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of what follows, tell the user to run `/clear`, then this command without `/c`.
+
 ## Steps
 
 1. Preconditions: `openspec validate <change-id> --strict` passes. Stop and report if not.

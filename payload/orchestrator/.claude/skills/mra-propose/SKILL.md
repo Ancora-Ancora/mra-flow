@@ -9,6 +9,8 @@ argument-hint: <change-id or short description>
 
 Create the OpenSpec change for `$ARGUMENTS` with all artifacts of the `mra-flow` schema (proposal, specs, design, tasks).
 
+If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of what follows, tell the user to run `/clear`, then this command without `/c`.
+
 ## Steps
 
 1. **Preflight.**

@@ -36,6 +36,10 @@ class GuardHookTest(TmpTestCase):
                       out["permissionDecisionReason"])
         self.assertIn("/mra-flow-change", out["permissionDecisionReason"])
 
+    def test_mod_files_are_denied_also_when_new(self):
+        for rel in ("mra-clear/hooks/register.ts", "mra-clear/.claude-plugin/plugin.json"):
+            self.assertIsNotNone(self.run_hook(self.orch / ".claude/skills" / rel), rel)
+
     def test_relative_path_resolves_against_cwd(self):
         self.assertIsNotNone(self.run_hook(".mra-flow/hooks/check-drift.py", tool="Write"))
 

@@ -109,6 +109,7 @@ Start a new Claude Code session in the orchestrator and check:
 1. **Handoff hook.** Write a handoff (`/mattpocock-skills:handoff`), then `/clear`: the new session gets it injected exactly once, and its frontmatter turns to `read: true`. The hook is registered only in `~/.claude/settings.json`, not in the project's settings.
 2. **Conventions.** `/memory` lists both `~/.claude/mra-flow/CLAUDE.md` and `.mra-flow/CLAUDE.md` as loaded.
 3. **Skills.** Typing `/mra` offers the 19 `mra-*` commands. The agent does not list them among its own skills: they set `disable-model-invocation: true`, so only you can start a phase.
+   Typing `/mra-track x /c` clears the conversation and leaves `/mra-track x` in the prompt box (delete it, do not run it): the `mra-clear` mod is loaded. It needs Claude Code 2.1.287 or newer; without it the commands work and `/c` only tells you to run `/clear` by hand.
 4. **Repos.** `.mra-flow/bin/mra-repo list` prints your code repos, dependencies first.
 5. **Plugins.** Typing `/superpowers:` and `/mattpocock-skills:` offers their commands.
 6. **Spec-drift check hook.** After a code repo's default branch gets a new commit upstream (push it from another clone, or wait for a colleague's), start a new session (or `/clear`): it tells you new commits landed on that repo and asks whether to run `/mra-drift` now, later (it asks again on the next session start or `/clear`) or ignore those commits. `/mra-drift` without a capability acknowledges them when done. The same hook also reminds you every session, before any repo is declared, to run `mra-repo add`. It is registered in the project's `.claude/settings.json`, not `~/.claude/settings.json`: it needs `mra-flow.toml`, which only exists in an orchestrator.
@@ -151,6 +152,6 @@ Files you edited locally are left alone and listed in the report; they stay flag
 
 ## Development
 
-Tests: `python3 -m unittest discover -s tests -t .` (needs only git; fake `bd` and `openspec` are in `tests/fakes/bin`).
+Tests: `python3 -m unittest discover -s tests -t .` (needs only git, plus `claude` for the behaviour of the `mra-clear` mod, skipped without it; fake `bd` and `openspec` are in `tests/fakes/bin`).
 
 `payload/orchestrator/<rel>` is installed at `<orchestrator>/<rel>`; `payload/user/<rel>` at `<claude-config-dir>/<rel>`. Tests never touch the real config: they point `HOME`, `CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME` and `GIT_CONFIG_GLOBAL` at a temp dir. Release: bump `VERSION`, run the tests, tag `vX.Y.Z` on that commit, push the tag.

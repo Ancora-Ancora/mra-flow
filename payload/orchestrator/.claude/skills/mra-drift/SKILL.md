@@ -9,6 +9,8 @@ argument-hint: [capability] [--since <date|commit>] [--exclude-change <change-id
 
 Check whether `openspec/specs/` still describes the real behaviour of the code in `$ARGUMENTS`. Read-only: never edit, create or commit any file, and never touch beads; the one exception is step 11, which records the check in the SessionStart hook's state file.
 
+If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of what follows, tell the user to run `/clear`, then this command without `/c`.
+
 ## Steps
 
 1. List the capabilities in `openspec/specs/` (only the given one, if provided). None → say so, do step 11, stop.

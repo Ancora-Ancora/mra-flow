@@ -34,6 +34,7 @@ Rules:
 
 - Never implement through the `openspec-apply-change` skill: implementation is `/mra-build`.
 - An `mra-*` command whose argument is a question instead of what its argument hint asks for gets an answer in the context of the current phase; the phase is not restarted.
+- A trailing `/c` on a phase command (`/mra-verify <change-id> /c`) runs `/clear` first and proposes the command again (the `mra-clear` mod): see *Clearing before a command* in `.mra-flow/docs/agents/orchestrator.md`.
 - Write code only in `.worktrees/<change-id>/<key>` (or `.worktrees/hotfix-<bd-id>/<key>` for `/mra-hotfix`, `.worktrees/proto-<slug>/<key>` for `/mra-prototype`), never in this repo and never on the code repos' main branch.
 - Never edit `.claude/skills/mra-*` or `.mra-flow/` here: they are an installed copy, changed only through `/mra-flow-change` and `/mra-flow-update`.
 - Every UI change is seen before it is specified: a prototype for a new screen, navigation element or interaction pattern, a sketch for a change to an existing screen; see `.mra-flow/docs/agents/ui-preview.md`.

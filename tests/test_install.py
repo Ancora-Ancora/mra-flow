@@ -59,6 +59,15 @@ class InstallTest(TmpTestCase):
         self.assertEqual(git(self.orch, "config", "beads.role"), "maintainer")
         self.assertIn("bd init --skip-agents", calls(self.tmp))
 
+    def test_mod_is_installed_whole_and_updated(self):
+        self.ok()
+        mod = ".claude/skills/mra-clear"
+        for rel in (".claude-plugin/plugin.json", "hooks/hooks.json", "hooks/register.ts"):
+            self.assertTrue((self.orch / mod / rel).is_file(), rel)
+        self.bump("0.2.0", f"{mod}/hooks/register.ts", "new module\n")
+        self.ok()
+        self.assertEqual((self.orch / mod / "hooks/register.ts").read_text(), "new module\n")
+
     def test_reinstall_is_noop(self):
         self.ok()
         before = snapshot(self.orch)

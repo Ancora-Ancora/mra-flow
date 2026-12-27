@@ -282,4 +282,6 @@ flowchart LR
     pt["PreToolUse<br/>Edit · Write · MultiEdit · NotebookEdit"]:::hook --> gi["guard-installed.py<br/>installed copy (.mra-flow/manifest) is read-only"]:::hook
     gi -- "deny → the same file in the source clone" --> ch["<b class='t'>/mra-flow-change</b><br/>branch · change · tests · commit · release on confirmation"]
     ch -- "released" --> up
+    cc["/mra-#lt;phase#gt; … /c"] --> mc["mra-clear mod<br/>/clear, then the command back in the prompt box"]:::hook
+    mc -- "/clear" --> ss
 ```

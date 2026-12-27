@@ -9,6 +9,8 @@ argument-hint: <change-id>
 
 Prove the change does what its specs say, in each touched repo and across the contracts between them. Every problem found becomes a beads bug; this phase fixes nothing.
 
+If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of what follows, tell the user to run `/clear`, then this command without `/c`.
+
 ## Steps
 
 1. Call the Skill tool with `superpowers:verification-before-completion`: evidence before claims, for every check below. A run of this phase is evidence for every later step that needs it: do not repeat it.

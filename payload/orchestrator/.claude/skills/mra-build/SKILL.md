@@ -9,6 +9,8 @@ argument-hint: <change-id>
 
 Implement the change's beads tasks in the code repos with the superpowers suite. The orchestrator holds no code: all code goes to the worktrees below.
 
+If `$ARGUMENTS` ends with `/c`, the `mra-clear` mod is not loaded: do nothing of what follows, tell the user to run `/clear`, then this command without `/c`.
+
 ## Layout
 
 The code repos are declared in `mra-flow.toml`; `.mra-flow/bin/mra-repo list` prints `<key> <path> <depends_on>` for each.

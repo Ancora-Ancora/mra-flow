@@ -25,6 +25,16 @@ Details behind `.mra-flow/CLAUDE.md`, read when a task needs them: the full layo
 - `.mra-flow/bin/mra-effort`: measures a change's effective hours per phase from the Claude Code session logs (`measure`), writes them into a roadmap (`record`) and regenerates its totals and estimate-vs-actual report (`report`).
 - `.mra-flow/bin/mra-progress`: prints the `/mra-build` progress block (bars and hours left) from beads.
 
+## Clearing before a command
+
+`/mra-verify <change-id> /c` runs `/clear`, then puts `/mra-verify <change-id>` in the prompt box: press Enter to start the phase in the new conversation. The old one stays in `/resume`. It is a Claude Code mod, `.claude/skills/mra-clear/`, loaded from the project once the folder is trusted, with no question of its own.
+
+- **Clears:** `roadmap`, `grill`, `propose`, `track`, `build`, `verify`, `fix`, `archive`, `drift`, `hotfix`: they start from files, beads and git.
+- **Clears nothing, runs nothing, says so:** every other `mra-*` command (update, research, prototype, explore, ...), which often continues the current conversation; and any command while a subagent is running.
+- `/c` must be the last argument. Typed while a turn runs, the command waits for the end of the turn, as any queued command does.
+- What only the chat holds is lost, as with `/clear` typed by hand: before `/mra-propose <change-id> /c`, check that the carried decisions of `/mra-grill` are in a file or on the epic.
+- It needs Claude Code 2.1.287 or newer, in a terminal. Where the mod does not load (an older version, mods turned off, a host without a prompt box) run `/clear` by hand, then the command.
+
 ## Spec drift
 
 `openspec/specs/` is written once per change; colleagues' other work on the code repos never touches it, so it can go stale.
