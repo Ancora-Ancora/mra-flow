@@ -11,7 +11,7 @@ Build a throwaway prototype that settles the design question in `$ARGUMENTS`, re
 
 ## Steps
 
-1. **Frame the question.** Restate it as one question ending in `?`, plus what a verdict looks like (e.g. "variant B", "the state model needs a paused state"). Pick the branch: logic / state model, or UI. Read the glossary terms and the ADRs it touches (`.mra-flow/docs/agents/domain.md`). Done when the user confirms the question and the branch.
+1. **Frame the question.** Restate it as one question ending in `?`, plus what a verdict looks like (e.g. "variant B", "the state model needs a paused state"). Pick the branch: logic / state model, or UI. Read the glossary terms and the ADRs it touches (`.mra-flow/docs/agents/domain.md`). Show the question and the branch and go on; ask only when two readings would lead to different prototypes.
 2. **Pick the repo.** The code repo that owns the module or page (`--repo`, else `.mra-flow/bin/mra-repo list` and each repo's `description` in `mra-flow.toml`; ask if two fit). Choose a kebab-case `<slug>` for the question.
 3. **Isolate.** Create the worktree `.worktrees/proto-<slug>/<key>` on a new branch `prototype/<slug>`, started from the repo's up-to-date default branch: `git -C <path> fetch`, then `git -C <path> worktree add <orchestrator>/.worktrees/proto-<slug>/<key> -b prototype/<slug> origin/<default-branch>`.
 4. **Build.** Call the Skill tool with `mattpocock-skills:prototype` and follow it inside that worktree, with two overrides:

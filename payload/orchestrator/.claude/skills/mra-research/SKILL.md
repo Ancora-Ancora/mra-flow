@@ -11,7 +11,7 @@ Answer the factual question in `$ARGUMENTS` from **primary sources**, and save t
 
 ## Steps
 
-1. **Frame the question.** Restate it as one or more factual questions ending in `?`, each with the decision it feeds (e.g. "Does library X support Y in version Z? → which auth library ADR"). Note the versions in use: read them from the owning code repos (`.mra-flow/bin/mra-repo list`; lockfiles, `package.json`, `pyproject.toml`, etc.). Done when the user confirms the questions.
+1. **Frame the question.** Restate it as one or more factual questions ending in `?`, each with the decision it feeds (e.g. "Does library X support Y in version Z? → which auth library ADR"). Note the versions in use: read them from the owning code repos (`.mra-flow/bin/mra-repo list`; lockfiles, `package.json`, `pyproject.toml`, etc.). Show the questions and go on; ask only when the request can be read in ways that lead to different research.
 2. **Pick the file.** `docs/research/YYYY-MM-DD-<slug>.md` at the orchestrator root (today's date, kebab-case `<slug>`). If a note on the same topic exists already, read it first and research only what it leaves open.
 3. **Research.** Call the Skill tool with `mattpocock-skills:research` and follow it, with these inputs for its agent:
    - the framed questions and the versions from step 1;
