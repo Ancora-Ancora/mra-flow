@@ -180,7 +180,7 @@ flowchart TB
         bu0 --> bu1["superpowers:using-git-worktrees"]:::sp
         bu1 --> bu2["superpowers:writing-plans"]:::sp
         bu2 --> bu3["superpowers:subagent-driven-development"]:::sp
-        bu3 --> bu4["implementer subagent<br/>+ superpowers:test-driven-development"]:::sub
+        bu3 --> bu4["implementer subagent<br/>+ superpowers:test-driven-development<br/>targeted tests only"]:::sub
         bu4 --> bu5["reviewer subagent"]:::sub
         bu3 -. per task .-> bu6["bd claim · bd close<br/>progress bars: closed/total children · current task (estimated) · hours left from task estimates · printed by mra-progress"]:::bd
         bu3 -. spec gap .-> bu7["<b class='t'>/mra-update</b><br/><span class='bos'>OpenSpec</span><span class='bmp'>mattpocock</span><span class='bcu'>custom</span>"]:::striped
@@ -190,7 +190,7 @@ flowchart TB
     end
     subgraph VE["<b class='t'>/mra-verify</b>"]
         direction TB
-        ve["<b class='t'>/mra-verify</b><br/><span class='bsp'>superpowers</span><span class='bmp'>mattpocock</span><span class='bcu'>custom</span>"]:::striped --> ve1["superpowers:verification-before-completion"]:::sp
+        ve["<b class='t'>/mra-verify</b><br/><span class='bsp'>superpowers</span><span class='bmp'>mattpocock</span><span class='bcu'>custom</span>"]:::striped --> ve1["superpowers:verification-before-completion<br/>full suite, once per repo"]:::sp
         ve1 --> ve6["contract on live servers"]:::step
         ve6 --> ve8["<b class='t'>/mra-qa-ui</b> steps, if ui_paths touched<br/>1 · project e2e suite<br/>2 · smoke.mjs: pages × roles × viewports, JSON summary<br/>3 · interactive browser, failing/new pages only<br/><span class='bsp'>superpowers</span><span class='bcu'>custom</span>"]:::striped
         ve8 --> ve2["mattpocock-skills:code-review<br/>per repo, lockfiles excluded"]:::mp

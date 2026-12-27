@@ -32,7 +32,7 @@ Integrate each repo's branch, then archive the OpenSpec change and close the bea
 
 2. **Integrate each repo.** For each worktree in `.worktrees/<change-id>/`, in integration order (`.mra-flow/bin/mra-repo list`: dependencies first):
    - If `.mra-flow/bin/mra-repo integration` prints a command, the project integrates its own way: ask the user per repo to integrate or keep. Integrate → `.mra-flow/bin/mra-repo integrate <key> change/<change-id>`; its last output line is the outcome. A non-zero exit → stop and report its output; never retry or work around it.
-   - Otherwise call the Skill tool with `superpowers:finishing-a-development-branch` and let the user choose (merge locally, push + PR, keep).
+   - Otherwise call the Skill tool with `superpowers:finishing-a-development-branch` and let the user choose (merge locally, push + PR, keep). Skip its test run when the branch is still at the commit of the `verify` note and the worktree is clean; test the merged result only if the default branch had moved.
 
    Record each outcome (merge sha or PR url).
 3. **Tick tasks.** In `openspec/changes/<change-id>/tasks.md`, tick each checkbox `X.Y` whose beads issue (`bd list --parent <epic> --metadata-field task=X.Y --all`) is closed. All must be ticked; stop if one is not. This is the only time beads status is written into `tasks.md`.
@@ -47,6 +47,7 @@ Integrate each repo's branch, then archive the OpenSpec change and close the bea
 
 ## Rules
 
+- **Test economy.** The suite `/mra-verify` ran is the evidence; it is not repeated on the same commit. See `.mra-flow/docs/agents/test-economy.md`, which overrides the superpowers skills on this.
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
 - **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.
 - Never archive with open bugs or a stale verify.

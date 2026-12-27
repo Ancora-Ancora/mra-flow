@@ -447,3 +447,19 @@ class ChangeMraFlowTest(unittest.TestCase):
     def test_guard_names_the_change_skill(self):
         guard = (PAYLOAD / "orchestrator/.mra-flow/hooks/guard-installed.py").read_text(encoding="utf-8")
         self.assertIn("/mra-flow-change", guard)
+
+
+TEST_ECONOMY = PAYLOAD / "orchestrator" / ".mra-flow" / "docs" / "agents" / "test-economy.md"
+
+
+class TestEconomyTest(unittest.TestCase):
+    def test_rule_file_has_the_exception_and_the_subagent_brief(self):
+        # mra-build points to the brief by its heading.
+        text = TEST_ECONOMY.read_text(encoding="utf-8")
+        for heading in ("## The rule", "## The exception", "## The brief for subagents"):
+            self.assertIn(f"\n{heading}\n", text)
+
+    def test_skills_that_run_tests_point_to_the_rule(self):
+        for name in ("mra-build", "mra-verify", "mra-qa-ui", "mra-fix", "mra-hotfix", "mra-archive"):
+            text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("`.mra-flow/docs/agents/test-economy.md`", text, name)
