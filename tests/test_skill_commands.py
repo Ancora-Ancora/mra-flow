@@ -463,3 +463,19 @@ class TestEconomyTest(unittest.TestCase):
         for name in ("mra-build", "mra-verify", "mra-qa-ui", "mra-fix", "mra-hotfix", "mra-archive"):
             text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
             self.assertIn("`.mra-flow/docs/agents/test-economy.md`", text, name)
+
+
+JUDGMENT = PAYLOAD / "orchestrator" / ".mra-flow" / "docs" / "agents" / "independent-judgment.md"
+
+
+class IndependentJudgmentTest(unittest.TestCase):
+    def test_rule_file_has_the_limits_and_the_subagent_brief(self):
+        # mra-build points to the brief by its heading.
+        text = JUDGMENT.read_text(encoding="utf-8")
+        for heading in ("## The rule", "## Its limits", "## The brief for subagents"):
+            self.assertIn(f"\n{heading}\n", text)
+
+    def test_skills_that_act_on_other_agents_output_point_to_the_rule(self):
+        for name in ("mra-build", "mra-verify", "mra-fix", "mra-hotfix"):
+            text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn("`.mra-flow/docs/agents/independent-judgment.md`", text, name)

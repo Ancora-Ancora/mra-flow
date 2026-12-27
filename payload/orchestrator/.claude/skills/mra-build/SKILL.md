@@ -36,7 +36,7 @@ Only create worktrees for repos that have tasks (a `repo:<key>` label on an open
    - **before dispatch:** check the issue is in `bd ready --parent <epic>` (its dependencies are closed); stop and report if it is not. Then `bd update <bd-id> --claim`.
    - **name the bd id in every dispatch prompt:** the implementer, reviewer, re-reviewer and fix prompts each state the task's bd id (`<bd-id>`), so `mra-effort breakdown` can attribute the subagent's hours and tokens to the task at archive.
    - **in the implementer brief:** the worktree path and the exact commit message above. The implementer commits; the controller does not commit.
-   - **in every implementer, fix and reviewer prompt:** the *brief for subagents* of `.mra-flow/docs/agents/test-economy.md`, in place of the template's "run the full suite once before committing".
+   - **in every implementer, fix and reviewer prompt:** the *brief for subagents* of `.mra-flow/docs/agents/test-economy.md`, in place of the template's "run the full suite once before committing", and the *brief for subagents* of `.mra-flow/docs/agents/independent-judgment.md`.
    - **review packages:** SDD's `scripts/` resolve the git repo from the current directory. Run `sdd-workspace` from the orchestrator root (the workspace lives there, next to `plan.md`), but run `review-package` from inside the task's worktree, with the 4th argument `OUTFILE` set to `<workspace>/review-<base7>..<head7>.diff`.
    - **when the ledger records `Task N: complete`:** `bd close <bd-id> --reason "<summary>; commit <sha>"`, then `bd update <bd-id> --set-metadata models="<role>=<model>; ..."` with every model that worked on the task (implementer, reviewers, fix rounds; see *Record* in `.mra-flow/docs/agents/model-display.md`). After step 6, the same key on the epic for the final reviews.
    - **on resume after compaction:** for each `Task N: complete` in the ledger whose issue is still open, close it; never re-dispatch a completed task.
@@ -91,6 +91,7 @@ What the controller passes:
 
 ## Rules
 
+- **Independent judgment.** Implementer reports and reviewer findings are claims: check them against the diff and the spec, then accept, correct or reject each with a reason. See `.mra-flow/docs/agents/independent-judgment.md`.
 - **Test economy.** Each task runs its own tests, once; the full suite does not run in this phase. See `.mra-flow/docs/agents/test-economy.md`, which overrides the superpowers skills on this.
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
 - **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.

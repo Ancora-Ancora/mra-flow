@@ -46,6 +46,7 @@ The spec is wrong or silent, so the fix needs new behaviour: stop before any fix
 
 ## Rules
 
+- **Independent judgment.** The reported cause and any suggested fix are claims: confirm them in the code. See `.mra-flow/docs/agents/independent-judgment.md`.
 - **Test economy.** The fix runs its own tests, once; the full suite runs once, in step 6. A bug that is hard to reproduce gets as many checks as it needs. See `.mra-flow/docs/agents/test-economy.md`, which overrides the superpowers skills on this.
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
 - **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.

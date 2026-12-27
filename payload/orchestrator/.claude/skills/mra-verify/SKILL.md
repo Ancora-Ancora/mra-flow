@@ -31,6 +31,7 @@ Prove the change does what its specs say, in each touched repo and across the co
 
 ## Rules
 
+- **Independent judgment.** Reviewer findings and the build's close reasons are claims: file a finding only after checking the lines it cites, and list the rejected ones in the report with the reason. See `.mra-flow/docs/agents/independent-judgment.md`.
 - **Test economy.** This is the end of the change, where the full suite runs: once per repo. See `.mra-flow/docs/agents/test-economy.md`, which overrides the superpowers skills on this.
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
 - **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.
