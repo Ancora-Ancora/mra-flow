@@ -68,7 +68,7 @@ in a fenced code block, as it is:
 ```
 Tasks done       [████▓░░ 3/15 ░░░░░░░] ~08h 00m left | mra-build <change-id>
 Current Task 2.4 [███████ 65% █░░░░░░░] ~00h 25m left | spec review | [<bd-id>] <title>
-Model            Sonnet 5.5 (reviewer) · session Opus 5.5
+Model            Sonnet 5.6 (reviewer) · session Opus 5.6
 ```
 
 The script reads `bd children <epic> --json` at every call, so counts and hours left always follow beads: bugs filed in step 6, tasks added by `/mra-update` (estimated by it, *Task estimates* of `/mra-track`) and tasks it removed (metadata `dropped`, left out). What it prints:

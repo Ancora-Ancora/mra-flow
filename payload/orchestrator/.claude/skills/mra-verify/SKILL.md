@@ -36,4 +36,4 @@ Prove the change does what its specs say, in each touched repo and across the co
 - Show the model at work: `Model: <model> (<role>)` at the phase start, with every subagent dispatch and whenever it changes; see `.mra-flow/docs/agents/model-display.md`.
 - **Roadmap impact.** Work found here that deserves its own slice, a change grown past its range, a new dependency or a slice made unnecessary: record it on the epic and recommend `/mra-roadmap` with its ready prompt in the close summary, as *Roadmap impact* in `.mra-flow/docs/agents/roadmap.md` says. Never build that work here, never create its epic, never block the phase.
 - Do not fix anything here; report and file.
-- "Should pass" is not evidence: run it.
+- "Should pass" is not evidence: run it, or cite the run already made on the same commit.

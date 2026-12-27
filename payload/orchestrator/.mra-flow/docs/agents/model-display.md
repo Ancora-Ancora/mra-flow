@@ -4,10 +4,10 @@ The user always sees which model does the work: the model running the phase, and
 
 ## The model line
 
-One line, as plain text: `Model: <model> (<role>)`, with the model's friendly name (`Opus 5.5`, `Sonnet 5.5`, `Haiku 5.5`), never a bare tier word or an id alone.
+One line, as plain text: `Model: <model> (<role>)`, with the model's friendly name (`Opus 5.6`, `Sonnet 5.6`, `Haiku 5.5`), never a bare tier word or an id alone. The names in this file are examples: write the models actually in use.
 
-- `<role>` is `session` for the model the session itself runs on, otherwise the subagent's role: `implementer`, `reviewer`, `final review`, `explorer`, `research`, `qa-ui`, … A subagent dispatched with no explicit model inherits the session's: say so, `Model: Opus 5.5 (reviewer, inherited)`.
-- Several subagents in flight on different models: one line, comma-separated, `Model: Sonnet 5.5 (implementer), Opus 5.5 (final review hub)`.
+- `<role>` is `session` for the model the session itself runs on, otherwise the subagent's role: `implementer`, `reviewer`, `final review`, `explorer`, `research`, `qa-ui`, … A subagent dispatched with no explicit model inherits the session's: say so, `Model: Opus 5.6 (reviewer, inherited)`.
+- Several subagents in flight on different models: one line, comma-separated, `Model: Sonnet 5.6 (implementer), Opus 5.6 (final review hub)`.
 
 ## When
 
@@ -20,9 +20,9 @@ One line, as plain text: `Model: <model> (<role>)`, with the model's friendly na
 
 The models also stay on the issue they worked on, after the conversation is gone: when a phase closes an issue (or records its outcome on the epic), it sets one metadata key with every model that did work on it, in the order they worked:
 
-`bd update <id> --set-metadata models="implementer=Sonnet 5.5; reviewer=Sonnet 5.5; fix 1=Opus 5.5; re-review 1=Sonnet 5.5"`
+`bd update <id> --set-metadata models="implementer=Sonnet 5.6; reviewer=Sonnet 5.6; fix 1=Opus 5.6; re-review 1=Sonnet 5.6"`
 
-- Roles as in the model line; a role that ran several times on the same model is listed once, with a count (`reviewer=Sonnet 5.5 ×2`); work done by the controller itself, with no subagent, is `session=<model>`.
+- Roles as in the model line; a role that ran several times on the same model is listed once, with a count (`reviewer=Sonnet 5.6 ×2`); work done by the controller itself, with no subagent, is `session=<model>`.
 - The token and time breakdown per task and model comes from `.mra-flow/bin/mra-effort breakdown <change-id>`, which `/mra-archive` runs at the end.
 - `bd show <id>` prints it; `bd list --json` carries it in `metadata.models`.
 - Where it is written: `/mra-build` on each task issue at close and on the epic for the final reviews (`final review <key>=...`), `/mra-fix` and `/mra-hotfix` on each bug they close, `/mra-verify` on the epic for its own run (`verify=...`, `qa-ui=...`).
