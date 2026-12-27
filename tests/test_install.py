@@ -46,8 +46,8 @@ class InstallTest(TmpTestCase):
         settings = json.loads((self.orch / ".claude/settings.json").read_text())
         self.assertEqual(settings, {
             "enabledPlugins": {p: True for p in sf.REQUIRED_PLUGINS},
-            "hooks": {"SessionStart": [sf.drift_hook_entry(self.orch), sf.update_hook_entry(self.orch)],
-                      "PreToolUse": [sf.guard_hook_entry(self.orch)]},
+            "hooks": {"SessionStart": [sf.drift_hook_entry(), sf.update_hook_entry()],
+                      "PreToolUse": [sf.guard_hook_entry()]},
         })
         self.assertFalse((self.orch / "mra-flow/hooks").exists())
         self.assertTrue((self.orch / sf.DRIFT_HOOK_SCRIPT).is_file())
@@ -67,6 +67,16 @@ class InstallTest(TmpTestCase):
         self.bump("0.2.0", f"{mod}/hooks/register.ts", "new module\n")
         self.ok()
         self.assertEqual((self.orch / mod / "hooks/register.ts").read_text(), "new module\n")
+
+    def test_hook_commands_hold_in_a_clone_at_another_path(self):
+        settings = self.orch / ".claude/settings.json"
+        self.ok()
+        fresh = settings.read_text()
+        self.assertNotIn(str(self.orch), fresh)
+        # an install made when the commands were absolute gets the variable, not a second hook
+        settings.write_text(fresh.replace("$CLAUDE_PROJECT_DIR", str(self.orch)))
+        self.ok()
+        self.assertEqual(settings.read_text(), fresh)
 
     def test_reinstall_is_noop(self):
         self.ok()

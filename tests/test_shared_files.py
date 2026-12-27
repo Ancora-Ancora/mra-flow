@@ -40,6 +40,13 @@ class SettingsTest(TmpTestCase):
         self.assertEqual(self.hook["hooks"][0]["command"],
                          f'python3 "{self.tmp}/mra-flow/hooks/load-handoff.py"')
 
+    def test_orchestrator_hook_commands_use_the_project_variable(self):
+        for entry, script in ((sf.drift_hook_entry(), "check-drift.py"),
+                              (sf.update_hook_entry(), "check-update.py"),
+                              (sf.guard_hook_entry(), "guard-installed.py")):
+            self.assertEqual(entry["hooks"][0]["command"],
+                             f'python3 "$CLAUDE_PROJECT_DIR/.mra-flow/hooks/{script}"')
+
     def test_keeps_other_hooks_and_keys(self):
         bd = {"matcher": "", "hooks": [{"type": "command", "command": "bd prime --hook-json"}]}
         self.write({"permissions": {"allow": ["Bash(ls)"]}, "hooks": {"SessionStart": [bd]}})
@@ -57,18 +64,18 @@ class SettingsTest(TmpTestCase):
         self.assertEqual(self.load()["hooks"]["SessionStart"], [self.hook])
 
     def test_orchestrator_checks_run_on_startup_and_clear(self):
-        for entry in (sf.drift_hook_entry(self.tmp), sf.update_hook_entry(self.tmp)):
+        for entry in (sf.drift_hook_entry(), sf.update_hook_entry()):
             self.assertEqual(entry["matcher"], "startup|clear")
 
     def test_guard_goes_to_pre_tool_use(self):
-        guard = sf.guard_hook_entry(self.tmp)
+        guard = sf.guard_hook_entry()
         self.assertEqual(guard["matcher"], "Edit|Write|MultiEdit|NotebookEdit")
         sf.merge_settings(self.path(), hook=guard, event="PreToolUse")
         sf.merge_settings(self.path(), hook=guard, event="PreToolUse")
         self.assertEqual(self.load()["hooks"], {"PreToolUse": [guard]})
 
     def test_two_different_hooks_coexist(self):
-        drift = sf.drift_hook_entry(self.tmp)
+        drift = sf.drift_hook_entry()
         self.merge()
         sf.merge_settings(self.path(), hook=drift)
         self.assertEqual(self.load()["hooks"]["SessionStart"], [self.hook, drift])

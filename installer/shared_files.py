@@ -41,16 +41,22 @@ def hook_entry(claude_dir: Path) -> dict:
 CHECK_HOOK_MATCHER = "startup|clear"
 
 
-def drift_hook_entry(root: Path) -> dict:
-    command = f'python3 "{root / DRIFT_HOOK_SCRIPT}"'
+def _project_command(script: str) -> str:
+    """The orchestrator's settings.json is versioned: Claude Code's variable keeps the
+    command valid in a clone at another path."""
+    return f'python3 "$CLAUDE_PROJECT_DIR/{script}"'
+
+
+def drift_hook_entry() -> dict:
+    command = _project_command(DRIFT_HOOK_SCRIPT)
     return {
         "matcher": CHECK_HOOK_MATCHER,
         "hooks": [{"type": "command", "command": command, "timeout": 15}],
     }
 
 
-def update_hook_entry(root: Path) -> dict:
-    command = f'python3 "{root / UPDATE_HOOK_SCRIPT}"'
+def update_hook_entry() -> dict:
+    command = _project_command(UPDATE_HOOK_SCRIPT)
     return {
         "matcher": CHECK_HOOK_MATCHER,
         "hooks": [{"type": "command", "command": command, "timeout": 15}],
@@ -61,8 +67,8 @@ def update_hook_entry(root: Path) -> dict:
 GUARD_HOOK_MATCHER = "Edit|Write|MultiEdit|NotebookEdit"
 
 
-def guard_hook_entry(root: Path) -> dict:
-    command = f'python3 "{root / GUARD_HOOK_SCRIPT}"'
+def guard_hook_entry() -> dict:
+    command = _project_command(GUARD_HOOK_SCRIPT)
     return {
         "matcher": GUARD_HOOK_MATCHER,
         "hooks": [{"type": "command", "command": command, "timeout": 10}],
@@ -133,8 +139,8 @@ def _same_plugin_enabled(enabled: dict, name: str) -> bool:
 
 def _hook_marker(hook: dict) -> str:
     """The script filename a hook runs, used to recognize it across installs that moved
-    the Claude Code config dir or the orchestrator root (the absolute path changes,
-    the filename does not)."""
+    the Claude Code config dir or wrote the orchestrator's absolute path (the folder
+    changes, the filename does not)."""
     command = hook["hooks"][0]["command"]
     return Path(command.split('"')[1]).name
 

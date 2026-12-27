@@ -98,10 +98,10 @@ def install_orchestrator(root: Path, package: Path = PACKAGE_ROOT) -> int:
     if sf.ensure_claude_import(root):
         notes.append(f"added {sf.IMPORT_LINE} to CLAUDE.md")
     settings = root / ".claude" / "settings.json"
-    changed = sf.merge_settings(settings, hook=sf.drift_hook_entry(root),
+    changed = sf.merge_settings(settings, hook=sf.drift_hook_entry(),
                                 plugins=sf.REQUIRED_PLUGINS)
-    changed |= sf.merge_settings(settings, hook=sf.update_hook_entry(root))
-    changed |= sf.merge_settings(settings, hook=sf.guard_hook_entry(root), event="PreToolUse")
+    changed |= sf.merge_settings(settings, hook=sf.update_hook_entry())
+    changed |= sf.merge_settings(settings, hook=sf.guard_hook_entry(), event="PreToolUse")
     if changed:
         notes.append("enabled the required plugins, the spec-drift and update check hooks and "
                      "the installed-copy guard in .claude/settings.json")

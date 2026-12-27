@@ -97,7 +97,7 @@ For an orchestrator, the installer refuses, changing nothing, if a file it would
 - runs `openspec init` if there is no `openspec/` and sets `schema: mra-flow` in `openspec/config.yaml`;
 - refuses, before installing anything, if one of the OpenSpec skills `explore`, `propose`, `update-change`, `sync-specs`, `archive-change` is in neither `.claude/skills/` nor the user's `~/.claude/skills/`;
 - runs `bd init --skip-agents` and `bd setup claude` if there is no `.beads/` (note: `bd init` makes a commit), and sets `git config beads.role maintainer`;
-- adds `@.mra-flow/CLAUDE.md` to `CLAUDE.md` (it stays short, since it loads in every session; the full layout, tools, hook mechanics and conventions are in `.mra-flow/docs/agents/orchestrator.md`, read on demand), the required plugins and the spec-drift and update check hooks to `.claude/settings.json`, and `.worktrees/`, `handoff/`, `.beads/issues.jsonl`, `.mra-flow/drift-state.json`, `.mra-flow/update-state.json` to `.gitignore`;
+- adds `@.mra-flow/CLAUDE.md` to `CLAUDE.md` (it stays short, since it loads in every session; the full layout, tools, hook mechanics and conventions are in `.mra-flow/docs/agents/orchestrator.md`, read on demand), the required plugins and the spec-drift and update check hooks to `.claude/settings.json` (their commands use `$CLAUDE_PROJECT_DIR`, so the versioned file holds in a clone at another path), and `.worktrees/`, `handoff/`, `.beads/issues.jsonl`, `.mra-flow/drift-state.json`, `.mra-flow/update-state.json` to `.gitignore`;
 - creates an empty, commented `mra-flow.toml`.
 
 It never rewrites `mra-flow.toml`, `GLOSSARY.md`, `docs/adr/`, `docs/grill/`, `docs/roadmap/` or `openspec/specs/`. Review the result with `git status` and commit it.
