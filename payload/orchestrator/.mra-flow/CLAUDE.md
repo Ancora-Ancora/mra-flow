@@ -4,7 +4,7 @@
 
 This repo is an **orchestrator**: it holds no application code. It keeps `openspec/` (specs, changes, the `mra-flow` schema), the domain docs (`GLOSSARY.md`, `docs/adr/`), `docs/roadmap/`, `docs/grill/`, `docs/research/`, `docs/prototypes/`, the beads issues of all code repos (`.beads/`) and the installed mra-flow (`.claude/skills/mra-*`, `.mra-flow/`). `mra-flow.toml` registers the code repos, each a separate git repo cloned at its `path`; `.mra-flow/bin/mra-repo list` prints them in integration order. Build, test and stack conventions live in each code repo's own `CLAUDE.md`.
 
-Full layout, helper tools (`mra-repo`, `mra-effort`, `mra-progress`), the drift and update hooks, changing mra-flow itself and the agent skill conventions: `.mra-flow/docs/agents/orchestrator.md`.
+Full layout, helper tools (`mra-repo`, `mra-effort`, `mra-progress`, `mra-status`), the drift and update hooks, changing mra-flow itself and the agent skill conventions: `.mra-flow/docs/agents/orchestrator.md`.
 
 ## Workflow
 
@@ -24,6 +24,8 @@ Every feature goes through the `mra-flow` workflow (diagram: `.mra-flow/docs/mra
 | any time | `/mra-update <change-id>` | revised artifacts, beads reconciled |
 | rare | `/mra-sync <change-id>` | delta specs merged into main specs before archive |
 | rare | `/mra-hotfix <bd-id \| bug>` | bug in an archived feature fixed test-first, verified and integrated |
+| any time | `/mra-status [change-id]` | where the work stands and which command to restart from, e.g. after a reboot; read-only |
+| any time | `/mra-roadmap-status [initiative]` | the roadmap in one table: state and hours per epic, total; read-only |
 | any time | `/mra-drift [capability]` | drift report: specs vs. real code, read-only |
 | stuck on a fact | `/mra-research <question> [--change <id>]` | cited note in `docs/research/` |
 | stuck on design, or a new UI screen | `/mra-prototype <question>` | note in `docs/prototypes/`, verdict in the grill file, or also an ADR |

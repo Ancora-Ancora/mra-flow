@@ -9,7 +9,7 @@ Colours: `mra-*` commands and the skills they call share the colour of the skill
 | <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:#a5d8ff;border:1px solid #1e1e1e;"></span> | **OpenSpec** | `/mra-explore`, `/mra-sync` and the `openspec-*` skills |
 | <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:#b2f2bb;border:1px solid #1e1e1e;"></span> | **superpowers** | `/mra-build` and the `superpowers:*` skills |
 | <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:#ffec99;border:1px solid #1e1e1e;"></span> | **Matt Pocock** | `/mra-grill`, `/mra-prototype`, `/mra-research` and the `mattpocock-skills:*` skills |
-| <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:#d0bfff;border:1px solid #1e1e1e;"></span> | **custom** | `/mra-track`, `/mra-drift`: own logic only |
+| <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:#d0bfff;border:1px solid #1e1e1e;"></span> | **custom** | `/mra-track`, `/mra-drift`, `/mra-status`, `/mra-roadmap-status`: own logic only |
 | <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:linear-gradient(90deg,#a5d8ff 0% 50%,#ffec99 50% 100%);border:1px solid #1e1e1e;"></span> | **mixed** | white box, one band per family: `/mra-propose`, `/mra-fix` |
 | <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:linear-gradient(90deg,#a5d8ff 0% 33%,#b2f2bb 33% 66%,#d0bfff 66% 100%);border:1px solid #1e1e1e;"></span> | **mixed + custom** | white box, one band per family: `/mra-roadmap`, `/mra-update`, `/mra-verify`, `/mra-qa-ui`, `/mra-hotfix`, `/mra-archive` |
 | <span style="display:inline-block;width:2.2em;height:1.1em;vertical-align:middle;background:#ffc9c9;border:1px solid #1e1e1e;"></span> | **beads (`bd`)** | issue tracking steps |
@@ -47,6 +47,8 @@ flowchart LR
     sync["<b class='t'>/mra-sync</b><br/>rare<br/><b>OpenSpec</b><br/>openspec-sync-specs"]:::oswrap
     hotfix["<b class='t'>/mra-hotfix</b><br/>rare · archived feature<br/><span class='bsp'><b>superpowers</b><br/>using-git-worktrees<br/>systematic-debugging<br/>test-driven-development<br/>verification-before-completion<br/>finishing-a-development-branch</span><br/><span class='bmp'><b>Matt Pocock</b><br/>diagnosing-bugs</span><br/><span class='bcu'>custom</span>"]:::striped
     drift(["<b class='t'>/mra-drift</b><br/>any time · read-only"]):::optional
+    status(["<b class='t'>/mra-status</b><br/>any time · read-only<br/>where to restart"]):::optional
+    rstatus(["<b class='t'>/mra-roadmap-status</b><br/>any time · read-only"]):::optional
     proto(["<b class='t'>/mra-prototype</b><br/>stuck on design · new UI<br/><b>Matt Pocock</b><br/>prototype<br/>domain-modeling"]):::mpwrapopt
     research(["<b class='t'>/mra-research</b><br/>stuck on a fact<br/><b>Matt Pocock</b><br/>research"]):::mpwrapopt
     apply["<span class='x'>openspec-apply-change<br/>blocked</span>"]:::blocked
@@ -92,6 +94,8 @@ flowchart LR
     research -. cited note .-> grill
     research -. cited note .-> propose
     research -. cited note .-> update
+    status -. "resume the phase in flight" .-> build
+    rstatus -. "roadmap table" .-> roadmap
     apply -. use instead .-> build
 ```
 

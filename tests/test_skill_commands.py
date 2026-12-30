@@ -479,3 +479,14 @@ class IndependentJudgmentTest(unittest.TestCase):
         for name in ("mra-build", "mra-verify", "mra-fix", "mra-hotfix"):
             text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
             self.assertIn("`.mra-flow/docs/agents/independent-judgment.md`", text, name)
+
+
+class StatusCommandsTest(unittest.TestCase):
+    def test_status_skills_run_their_script_read_only(self):
+        for name, script in (("mra-status", ".mra-flow/bin/mra-status"),
+                             ("mra-roadmap-status", ".mra-flow/bin/mra-effort overview")):
+            text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn(script, text)
+            self.assertIn("Read-only", text)
+            for doc in (".mra-flow/CLAUDE.md", ".mra-flow/docs/mra-flow.md"):
+                self.assertIn(f"/{name}", (PAYLOAD / "orchestrator" / doc).read_text(encoding="utf-8"), doc)

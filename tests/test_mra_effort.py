@@ -291,6 +291,66 @@ class MraEffortTest(TmpTestCase):
         report = (self.orch / "docs/roadmap/demo-effort.md").read_text()
         self.assertIn("| add-c | Third slice |  |  | 8–12 | 12 | – |  |  |  | ⚪ |", report)
 
+    def test_status_questions_do_not_end_the_phase(self):
+        for name in ("mra-status", "mra-roadmap-status"):
+            self.session("s1", [command(0, "mra-build", "add-a"), tick(6), command(7, name), tick(12)])
+            self.assertAlmostEqual(self.measure()["phases"]["build"], 12 / 60, places=2)
+
+    def overview(self, *args):
+        done = self.run_effort("overview", "demo", "--logs", str(self.logs), *args)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return done.stdout
+
+    def test_overview_shows_state_hours_and_total(self):
+        text = (ROADMAP.replace("| done | bd-2 | |", "| done | bd-2 | 6.5 |")
+                .replace("| high | | done | bd-3 |", "| high | | in progress | bd-3 |"))
+        self.write_roadmap(text)
+        self.session("s1", [command(0, "mra-build", "add-b"), tick(6), tick(12)])
+        before = (self.orch / "docs/roadmap/demo.md").read_text()
+        out = self.overview()
+        self.assertIn("| 1. add-a (bd-2) | ✅ | 06h 30m |", out)
+        self.assertIn("| 2. add-b (bd-3) | 🔄 | 00h 12m (of ~02h 00m – 04h 00m) |", out)
+        self.assertIn("| 3. add-c (bd-4) | 🟡 | ~09h 00m – 13h 00m |", out)  # revised, not original
+        self.assertNotIn("add-d", out)  # dropped
+        for row in ("| **Total done (1)** | ✅ | **06h 30m** |",
+                    "| **Total in progress (1)** | 🔄 | **00h 12m** |",
+                    "| **Total to do (1)** | 🟡 | **~09h 00m – 13h 00m** |",
+                    "| **Total in progress and to do (2)** | 🔄🟡 | **~09h 12m – 13h 12m** |",
+                    "| **Total (3)** |  | **~15h 42m – 19h 42m** |"):
+            self.assertIn(row, out)
+        self.assertIn("Not in the totals: ~01h 48m – 03h 48m", out)
+        self.assertIn("Work left, with the slices to do: ~10h 48m – 16h 48m.", out)
+        self.assertEqual((self.orch / "docs/roadmap/demo.md").read_text(), before)
+        self.assertFalse((self.orch / "docs/roadmap/demo-effort.md").exists())
+
+    def test_overview_names_the_slices_without_a_figure(self):
+        self.write_roadmap(ROADMAP)  # done slices with no actual
+        self.assertIn("No figure for: add-a, add-b.", self.overview())
+
+    def test_overview_counts_a_slice_being_grilled_as_in_progress(self):
+        self.write_roadmap(ROADMAP)
+        (self.orch / "docs/grill").mkdir()
+        (self.orch / "docs/grill/add-c.md").write_text("- Status: open\n")
+        self.assertIn("| 3. add-c (bd-4) | 🔄 |", self.overview())
+
+    def test_overview_finds_the_only_roadmap(self):
+        self.write_roadmap(ROADMAP)
+        done = self.run_effort("overview")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("# Demo initiative", done.stdout)
+
+    def test_overview_skips_only_sessions_older_than_the_start(self):
+        self.write_roadmap(ROADMAP.replace("| Epic | Actual (h) |", "| Epic | Start (UTC) | Actual (h) |")
+                           .replace("|---|---|\n", "|---|---|---|\n", 1)
+                           .replace("| planned | bd-4 | |", "| in progress | bd-4 | 2026-11-20 09:00 | |")
+                           .replace("| bd-2 | |", "| bd-2 | | |").replace("| bd-3 | |", "| bd-3 | | |"))
+        self.session("old", [command(0, "mra-build", "add-c"), tick(6)])
+        self.session("new", [command(60, "mra-build", "add-c"), tick(66)])
+        start = T0.timestamp()
+        os.utime(self.logs / "old.jsonl", (start - 60, start - 60))
+        os.utime(self.logs / "new.jsonl", (start + 4000, start + 4000))
+        self.assertIn("| 🔄 | 00h 06m (of", self.overview())
+
     def test_report_gives_the_initiative_period(self):
         self.write_roadmap()
         self.run_effort("record", "demo", "add-a", "--phase", "build=1",

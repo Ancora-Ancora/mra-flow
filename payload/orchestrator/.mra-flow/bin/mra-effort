@@ -18,6 +18,9 @@
       recompute the roadmap's Total lines and regenerate
       docs/roadmap/<initiative>-effort.md (variance by slice, hours by phase, hours so
       far of the open slices)
+  mra-effort overview [<initiative>] [--logs DIR ...] [--gap MIN]
+      print the roadmap as a Markdown table, one row per epic: state, hours spent (done, in
+      progress) or estimated (to do), and the total; writes nothing
 
 Active time: consecutive timestamped events of a session (its subagents included)
 no more than --gap minutes apart (default 10). Each interval goes to the /mra-*
@@ -57,6 +60,8 @@ COMMAND_PHASE = {
 }
 COMMAND = re.compile(r"<command-name>/?([\w:.-]+)</command-name>"
                      r"(?:\s*<command-args>(.*?)</command-args>)?", re.S)
+# Read-only questions asked in the middle of a phase: the work after them still belongs to that phase.
+TRANSPARENT = {"mra-status", "mra-roadmap-status"}
 RANGE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(?:[-–]\s*(\d+(?:\.\d+)?))?\s*$")
 INJECTED = ("<", "Base directory for this skill", "Skill /", "(Re-invocation", "[Request interrupted")
 MIN_STRETCH_H = 0.05  # unattributed stretches shorter than 3 minutes are noise
@@ -137,7 +142,7 @@ def session_segments(main: Path, ids: set[str]) -> tuple[list[float], list[str |
         text = _all_text(record)
         # a command typed by the user, as session_events sees it: not one quoted in a tool result
         found = COMMAND.search(_text(record)) if record.get("type") == "user" else None
-        if found and found.group(1).startswith("mra-"):
+        if found and found.group(1).startswith("mra-") and found.group(1) not in TRANSPARENT:
             t = _timestamp(record)
             if t is not None:
                 times.append(t)
@@ -145,7 +150,7 @@ def session_segments(main: Path, ids: set[str]) -> tuple[list[float], list[str |
             continue
         if counts:
             for i, pattern in patterns.items():
-                n = len(pattern.findall(text))
+                n = len(pattern.findall(text)) if i in text else 0
                 if n:
                     counts[-1][i] = counts[-1].get(i, 0) + n
     changes = []
@@ -222,7 +227,14 @@ class Measure:
     end: float | None = None
 
 
-def measure(change: str, aliases: list[str], logs: list[Path], gap_min: float, infer: bool = True) -> Measure:
+def _last_write(main: Path) -> float:
+    subagents = (main.parent / main.stem / "subagents").glob("*.jsonl")
+    return max(p.stat().st_mtime for p in (main, *subagents))
+
+
+def measure(change: str, aliases: list[str], logs: list[Path], gap_min: float, infer: bool = True,
+            since: float | None = None) -> Measure:
+    """`since` (a timestamp before the change's first minute) skips the sessions last written before it."""
     others = known_change_ids() - {change}
     names = [change, *aliases]
     gap = gap_min * 60
@@ -231,6 +243,8 @@ def measure(change: str, aliases: list[str], logs: list[Path], gap_min: float, i
     period: list[float] = []
     for directory in logs:
         for main in sorted(directory.glob("*.jsonl")):
+            if since is not None and _last_write(main) < since:
+                continue
             events = session_events(main)
             seg_times, seg_changes = session_segments(main, others | {change}) if infer else ([], [])
             context: tuple[str, str] | None = None
@@ -271,7 +285,7 @@ def measure(change: str, aliases: list[str], logs: list[Path], gap_min: float, i
                 else:
                     run = None
                 if event.command and event.command[0] not in ("clear",):
-                    if event.command[0].startswith("mra-"):
+                    if event.command[0].startswith("mra-") and event.command[0] not in TRANSPARENT:
                         context, prompt = event.command, ""
                 if event.prompt:
                     prompt = event.prompt  # the latest prompt labels the next stretch
@@ -727,6 +741,98 @@ def report(initiative: str, logs: list[Path] | None = None, gap: float = 10.0) -
     return target
 
 
+# ---------------------------------------------------------------- overview
+
+DONE, DOING, TODO = "✅", "🔄", "🟡"
+
+
+def hm(hours: float) -> str:
+    minutes = round(hours * 60)
+    return f"{minutes // 60:02d}h {minutes % 60:02d}m"
+
+
+def hm_range(low: float, high: float) -> str:
+    return f"~{hm(low)}" if hm(low) == hm(high) else f"~{hm(low)} – {hm(high)}"
+
+
+def default_initiative() -> str:
+    """The active roadmap (one per project), else the only one, else go-live."""
+    found = {p.stem: p.read_text(encoding="utf-8") for p in sorted(ROADMAPS.glob("*.md"))
+             if not p.stem.endswith("-effort")}
+    active = [name for name, text in found.items() if re.search(r"^status:\s*active\s*$", text, re.M)]
+    names = active or list(found)
+    if len(names) > 1 and "go-live" not in names:
+        raise Refusal(f"more than one roadmap: name one of {', '.join(names)}")
+    return names[0] if len(names) == 1 else "go-live"
+
+
+def slice_state(status: str, change: str) -> str:
+    """A slice being grilled or proposed is in progress too: its files exist before its row says so."""
+    if status == "done":
+        return DONE
+    started = status in ("proposed", "in progress") or (CHANGES / change).is_dir() \
+        or (ROOT / "docs" / "grill" / f"{change}.md").is_file()
+    return DOING if started else TODO
+
+
+def overview(initiative: str, logs: list[Path] | None = None, gap: float = 10.0) -> str:
+    lines = roadmap_path(initiative).read_text(encoding="utf-8").splitlines()
+    table, col = slices(lines)
+    title = next((l[2:] for l in lines if l.startswith("# ")), initiative)
+    logs = [d for d in (logs if logs is not None else default_logs()) if d.is_dir()]
+    rows, count, missing = [], {DONE: 0, DOING: 0, TODO: 0}, []
+    spent, todo, left = {DONE: 0.0, DOING: 0.0}, (0.0, 0.0), (0.0, 0.0)
+    for r in table.rows:
+        status, change, epic = r[col["Status"]], r[col["Change id"]], r[col["Epic"]]
+        if status == "dropped":
+            continue
+        state = slice_state(status, change)
+        count[state] += 1
+        estimate = parse_range(r[col["Revised (h)"]]) or parse_range(r[col["Estimate (h)"]])
+        hours = None
+        if state == DONE:
+            hours = parse_hours(r[col["Actual (h)"]])
+        elif state == DOING and logs:
+            begun = r[col["Start (UTC)"]] if "Start (UTC)" in col else ""
+            since = (datetime.strptime(begun, "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc).timestamp()
+                     if begun else None)
+            hours = sum(measure(change, [], logs, gap, since=since).phases.values())
+        if state == TODO:
+            cell = hm_range(*estimate) if estimate else "–"
+            if estimate:
+                todo = (todo[0] + estimate[0], todo[1] + estimate[1])
+        else:
+            cell = hm(hours) if hours is not None else "–"
+            spent[state] += hours or 0.0
+            if state == DOING and estimate:
+                cell += f" (of {hm_range(*estimate)})"
+                left = tuple(a + max(0.0, e - (hours or 0.0)) for a, e in zip(left, estimate))
+        if cell.startswith("–"):
+            missing.append(change)
+        name = f"{r[col['#']]}. {change}" if "#" in col else change
+        rows.append([f"{name} ({epic})" if epic and epic != "–" else name, state, cell])
+    used = spent[DONE] + spent[DOING]
+
+    def plus(hours: float) -> str:  # hours spent plus the estimate of the slices to do
+        return hm_range(hours + todo[0], hours + todo[1]) if todo[1] else hm(hours)
+
+    for name, state, cell in (
+            (f"Total done ({count[DONE]})", DONE, hm(spent[DONE])),
+            (f"Total in progress ({count[DOING]})", DOING, hm(spent[DOING])),
+            (f"Total to do ({count[TODO]})", TODO, hm_range(*todo)),
+            (f"Total in progress and to do ({count[DOING] + count[TODO]})", DOING + TODO, plus(spent[DOING])),
+            (f"Total ({sum(count.values())})", "", plus(used))):
+        rows.append([f"**{name}**", state, f"**{cell}**"])
+    out = [f"# {title}", "", *render(["Epic", "State", "Hours"], rows), "",
+           f"{DONE} done: hours spent · {DOING} in progress: hours spent so far · {TODO} to do: estimate"]
+    if left[1]:
+        out.append(f"Not in the totals: {hm_range(*left)} still estimated on the slices in progress. "
+                   f"Work left, with the slices to do: {hm_range(left[0] + todo[0], left[1] + todo[1])}.")
+    if missing:
+        out.append(f"No figure for: {', '.join(missing)}.")
+    return "\n".join(out)
+
+
 # ---------------------------------------------------------------- CLI
 
 def _phase_arg(value: str) -> tuple[str, float]:
@@ -775,6 +881,10 @@ def main(argv: list[str]) -> int:
     p.add_argument("initiative")
     p.add_argument("--logs", action="append", type=Path)
     p.add_argument("--gap", type=float, default=10.0)
+    o = sub.add_parser("overview")
+    o.add_argument("initiative", nargs="?")
+    o.add_argument("--logs", action="append", type=Path)
+    o.add_argument("--gap", type=float, default=10.0)
     args = parser.parse_args(argv)
     try:
         if args.cmd in ("measure", "breakdown"):
@@ -795,6 +905,8 @@ def main(argv: list[str]) -> int:
                 raise Refusal("give --phase PHASE=HOURS (one or more), --actual HOURS, or --start/--end")
             record(args.initiative, args.change, phases, args.actual, args.start, args.end)
             print(f"recorded {args.change} in docs/roadmap/{args.initiative}.md")
+        elif args.cmd == "overview":
+            print(overview(args.initiative or default_initiative(), args.logs, args.gap))
         else:
             print(f"wrote {report(args.initiative, args.logs, args.gap).relative_to(ROOT)}")
     except Refusal as exc:

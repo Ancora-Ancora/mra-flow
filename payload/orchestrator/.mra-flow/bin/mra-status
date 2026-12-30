@@ -1,0 +1,384 @@
+#!/usr/bin/env python3
+"""Where the work stands and where to restart it, after an interruption (read-only).
+
+  mra-status [<change-id>] [--logs DIR ...]
+
+For every change in flight: its phase, its tasks and bugs, the task that was being worked on,
+its worktrees (uncommitted files, commits) and the command that resumes it, with the reason.
+Beads alone does not know it all: before /mra-track a change exists only as files, and work cut
+short is visible only in git. So it reads docs/grill/, openspec/changes/, beads, the worktrees,
+the newest handoff and the last mra-* commands of the Claude Code session logs.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_loader
+from pathlib import Path
+
+sys.dont_write_bytecode = True  # no __pycache__ in the installed copy
+_loader = SourceFileLoader("mra_effort", str(Path(__file__).resolve().parent / "mra-effort"))
+effort = module_from_spec(spec_from_loader("mra_effort", _loader))
+sys.modules["mra_effort"] = effort
+_loader.exec_module(effort)
+
+ROOT = effort.ROOT
+CHANGES = effort.CHANGES
+GRILL = ROOT / "docs" / "grill"
+WORKTREES = ROOT / ".worktrees"
+RECENT_SESSIONS = 15  # newest session logs searched for the last commands
+VERIFY = re.compile(r"^verify \d{4}-\d{2}-\d{2}.*?: (PASS|FAIL)\b(.*)$")
+ARCHIVE = re.compile(r"^archive \d{4}-\d{2}-\d{2}")
+
+
+def run(*args: str, cwd: Path = ROOT) -> str | None:
+    try:
+        done = subprocess.run(args, cwd=cwd, capture_output=True, text=True,
+                              env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})  # git status must not write the index
+    except OSError:
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def bd(*args: str) -> list[dict] | None:
+    out = run("bd", *args, "--json")
+    try:
+        data = json.loads(out or "[]") if out is not None else None
+    except ValueError:
+        return None
+    return data if isinstance(data, list) else None
+
+
+def meta(issue: dict) -> dict:
+    value = issue.get("metadata") or {}
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            value = {}
+    return value if isinstance(value, dict) else {}
+
+
+def when(value: str | None) -> float:
+    try:
+        return datetime.fromisoformat((value or "").replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def clock(t: float) -> str:
+    return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+
+
+# ---------------------------------------------------------------- what is on disk
+
+@dataclass
+class Worktree:
+    key: str
+    path: Path
+    branch: str
+    head: str
+    dirty: int
+    ahead: int | None
+
+
+def worktrees(name: str) -> list[Worktree]:
+    found = []
+    for path in sorted((WORKTREES / name).glob("*")):
+        if not (path / ".git").exists():  # a helper folder: git would answer for the orchestrator
+            continue
+        head = (run("git", "rev-parse", "HEAD", cwd=path) or "").strip()
+        listed = run("git", "worktree", "list", "--porcelain", cwd=path) or ""
+        base = re.search(r"^HEAD (\w+)", listed, re.M)  # the first entry is the main clone
+        ahead = run("git", "rev-list", "--count", f"{base.group(1)}..HEAD", cwd=path) if base else None
+        found.append(Worktree(path.name, path, (run("git", "branch", "--show-current", cwd=path) or "").strip(),
+                              head, len((run("git", "status", "--porcelain", cwd=path) or "").splitlines()),
+                              int(ahead) if ahead else None))
+    return found
+
+
+def commits_of(tree: Worktree, bd_id: str) -> list[str]:
+    # the trailing space keeps bd-1.1 from matching bd-1.10
+    out = run("git", "log", "-3", "--format=%h %s", "--fixed-strings", f"--grep={bd_id} ", cwd=tree.path)
+    return (out or "").splitlines()
+
+
+@dataclass
+class Command:
+    t: float
+    name: str
+    args: str
+    session: str
+
+
+def last_commands(logs: list[Path]) -> list[Command]:
+    """The mra-* commands typed in the newest sessions, newest first, status questions left out."""
+    files = sorted((p for d in logs if d.is_dir() for p in d.glob("*.jsonl")),
+                   key=lambda p: p.stat().st_mtime, reverse=True)[:RECENT_SESSIONS]
+    found = []
+    for path in files:
+        with path.open(encoding="utf-8", errors="replace") as handle:
+            for line in handle:
+                if "<command-name>" not in line:  # skip the JSON parsing of everything else
+                    continue
+                try:
+                    record = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(record, dict) or record.get("type") != "user":
+                    continue
+                match = effort.COMMAND.search(effort._text(record))
+                t = effort._timestamp(record)
+                if match and t and match.group(1).startswith("mra-") and match.group(1) not in effort.TRANSPARENT:
+                    found.append(Command(t, match.group(1), " ".join((match.group(2) or "").split()), path.stem))
+    return sorted(found, key=lambda c: c.t, reverse=True)
+
+
+# ---------------------------------------------------------------- one change
+
+@dataclass
+class Change:
+    id: str
+    epic: dict | None = None
+    children: list[dict] = field(default_factory=list)
+    trees: list[Worktree] = field(default_factory=list)
+    command: Command | None = None
+    touched: float = 0.0
+    step: str = ""     # the command to run
+    why: str = ""
+
+    @property
+    def folder(self) -> Path:
+        return CHANGES / self.id
+
+    def open(self, bug: bool) -> list[dict]:
+        return [c for c in self.children if c.get("status") != "closed" and (c.get("issue_type") == "bug") == bug]
+
+
+def grill_open(change: str) -> bool | None:
+    path = GRILL / f"{change}.md"
+    if not path.is_file():
+        return None
+    return re.search(r"^- Status:\s*closed", path.read_text(encoding="utf-8"), re.M) is None
+
+
+def decide(c: Change, archived: set[str]) -> tuple[str, str]:
+    """The phase command that resumes the change, and why."""
+    if not (c.folder / "proposal.md").is_file():
+        if c.id in archived:
+            return "mra-archive", "the change is archived but its epic is still open"
+        grilling = grill_open(c.id)
+        if grilling is None:
+            return "mra-propose", "no proposal and no grill file: check what is missing"
+        return ("mra-grill", "the grill is still open") if grilling else \
+            ("mra-propose", "the grill is closed, no proposal yet")
+    if not (c.folder / "tasks.md").is_file():
+        return "mra-propose", "the proposal has no tasks.md yet"
+    if c.epic is None or not c.children:
+        return "mra-track", "proposed, not tracked in beads yet"
+    if c.epic.get("status") == "closed":
+        return "mra-archive", "the epic is closed but the change is not archived"
+    notes = (c.epic.get("notes") or "").splitlines()
+    verdicts = [(i, m) for i, m in enumerate(map(VERIFY.match, notes)) if m]
+    tasks, bugs = c.open(bug=False), c.open(bug=True)
+    if tasks:
+        return "mra-build", f"{len(tasks)} tasks still open"
+    if any("plan-drift" in (b.get("labels") or []) for b in bugs):
+        return "mra-update", "plan-drift bugs open: reconcile the plan before fixing code"
+    if bugs:
+        if verdicts or any("verify" in (b.get("labels") or []) for b in bugs):
+            return "mra-fix", f"{len(bugs)} bugs open"
+        return "mra-build", f"tasks closed, {len(bugs)} bugs of the final review open"
+    if not verdicts:
+        return "mra-verify", "every task closed, not verified yet"
+    at, last = verdicts[-1]
+    if last.group(1) == "FAIL":
+        return "mra-verify", "bugs fixed after the last FAIL: verify again"
+    if any(ARCHIVE.match(line) for line in notes[at + 1:]):
+        return "mra-archive", "verified, integration already started (see the epic's archive notes)"
+    for tree in c.trees:
+        checked = re.search(rf"(?<![\w-]){re.escape(tree.key)}@([0-9a-f]{{7,40}})", last.group(2))
+        if checked and not tree.head.startswith(checked.group(1)):
+            return "mra-verify", f"{tree.key} has commits newer than the last verify ({checked.group(1)})"
+    return "mra-archive", "verified, no bugs open"
+
+
+def in_flight(archived: set[str], epics: list[dict]) -> dict[str, Change]:
+    found: dict[str, Change] = {}
+    for path in CHANGES.glob("*"):
+        if path.is_dir() and path.name != "archive":
+            found[path.name] = Change(path.name)
+    for path in GRILL.glob("*.md"):
+        if path.stem not in archived:
+            found.setdefault(path.stem, Change(path.stem))
+    for epic in epics:
+        label = next((l for l in epic.get("labels") or [] if l.startswith("openspec:")), None)
+        if label:
+            change = label.removeprefix("openspec:")
+            if epic.get("status") != "closed":
+                found.setdefault(change, Change(change))
+            if change in found:
+                found[change].epic = epic
+    return found
+
+
+def load(c: Change, archived: set[str], commands: list[Command]) -> None:
+    if c.epic:
+        c.children = [i for i in bd("children", c.epic["id"]) or []
+                      if str(meta(i).get("dropped", "")).lower() != "true"]
+    c.trees = worktrees(c.id)
+    c.command = next((k for k in commands if effort._names(k.args, c.id)), None)
+    files = [GRILL / f"{c.id}.md", *c.folder.rglob("*")]
+    c.touched = max([c.command.t if c.command else 0.0, *(when(i.get("updated_at")) for i in c.children),
+                     *(f.stat().st_mtime for f in files if f.is_file())])
+    name, c.why = decide(c, archived)
+    c.step = f"/{name} {c.id}"
+
+
+def describe(c: Change) -> list[str]:
+    out = [f"## {c.id}" + (f" ({c.epic['id']})" if c.epic else ""),
+           f"- Resume with: {c.step}", f"- Why: {c.why}"]
+    tasks = [i for i in c.children if i.get("issue_type") != "bug"]
+    if tasks:
+        closed = sum(i.get("status") == "closed" for i in tasks)
+        out.append(f"- Tasks: {closed}/{len(tasks)} closed; bugs open: {len(c.open(bug=True))}")
+    if c.step.startswith("/mra-build") and not (c.folder / "plan.md").is_file():
+        out.append("- Plan: no plan.md yet, the build starts by writing it")
+    for issue in c.children:
+        if issue.get("status") == "in_progress":
+            out.append(f"- Interrupted on: [{issue['id']}] {issue.get('title', '')}")
+            commits = [f"{t.key}: {line}" for t in c.trees for line in commits_of(t, issue["id"])]
+            out += [f"  - commit already there: {line}" for line in commits] or ["  - no commit for it yet"]
+    for issue in c.open(bug=True):
+        if issue.get("status") != "in_progress":
+            out.append(f"- Open bug: [{issue['id']}] {issue.get('title', '')}")
+    for t in c.trees:
+        ahead = "" if t.ahead is None else f", {t.ahead} commits ahead of the main clone"
+        dirty = f"{t.dirty} UNCOMMITTED files" if t.dirty else "clean"
+        out.append(f"- Worktree {t.path.relative_to(ROOT)}: {t.branch or 'detached'}, {dirty}{ahead}")
+    ledger = ROOT / ".superpowers" / "sdd" / f"plan-{c.id}" / "progress.md"
+    if ledger.is_file():
+        done = re.findall(r"^.*\bTask \d+: complete.*$", ledger.read_text(encoding="utf-8"), re.M)
+        out.append(f"- Build ledger: {ledger.relative_to(ROOT)}, {len(done)} tasks complete")
+    if c.command:
+        out.append(f"- Last command: /{c.command.name} {c.command.args} ({clock(c.command.t)}, "
+                   f"session {c.command.session})")
+    return out
+
+
+# ---------------------------------------------------------------- the rest of the orchestrator
+
+def other_worktrees(active: set[str]) -> list[str]:
+    out = []
+    for path in sorted(WORKTREES.glob("*")):
+        if not path.is_dir() or path.name in active:
+            continue
+        for t in worktrees(path.name):
+            if path.name.startswith("hotfix-"):
+                bd_id = path.name.removeprefix("hotfix-")
+                issue = next(iter(bd("show", bd_id) or []), {})
+                kind = "closed hotfix, left over" if issue.get("status") == "closed" else \
+                    f"hotfix in flight, resume with /mra-hotfix {bd_id}"
+            elif path.name.startswith("proto-"):
+                kind = "prototype without a verdict yet"
+            else:
+                kind = "left over from a change no longer in flight"
+            dirty = f"{t.dirty} UNCOMMITTED files" if t.dirty else "clean"
+            out.append(f"- {t.path.relative_to(ROOT)}: {kind}, {dirty}")
+    return out
+
+
+def next_slice() -> str | None:
+    """The first slice to do whose dependencies are all done."""
+    try:
+        lines = effort.roadmap_path(effort.default_initiative()).read_text(encoding="utf-8").splitlines()
+        table, col = effort.slices(lines)
+    except effort.Refusal:
+        return None
+    if "#" not in col or "Depends on" not in col:
+        return None
+    settled = {r[col["#"]] for r in table.rows if r[col["Status"]] in ("done", "dropped")}
+    for r in table.rows:
+        needs = set(re.findall(r"\d+", r[col["Depends on"]]))
+        if effort.slice_state(r[col["Status"]], r[col["Change id"]]) == effort.TODO \
+                and r[col["Status"]] == "planned" and needs <= settled:
+            return r[col["Change id"]]
+    return None
+
+
+def handoff() -> str | None:
+    newest = max((ROOT / "handoff").glob("ho-*.md"), default=None)
+    if newest is None:
+        return None
+    unread = re.search(r"^read:\s*false\s*$", newest.read_text(encoding="utf-8")[:300], re.M)
+    return f"{newest.relative_to(ROOT)} ({'not read yet' if unread else 'already read'})"
+
+
+def status(only: str | None, logs: list[Path]) -> str:
+    epics = bd("list", "-t", "epic", "--all", "--limit", "0")
+    archived = {re.sub(r"^\d{4}-\d{2}-\d{2}-", "", p.name) for p in (CHANGES / "archive").glob("*")}
+    commands = last_commands(logs)
+    found = in_flight(archived, epics or [])
+    if only and only not in found:
+        raise effort.Refusal(f"{only} is {'archived' if only in archived else 'not a change in flight'}")
+    changes = [c for c in found.values() if not only or c.id == only]
+    for c in changes:
+        load(c, archived, commands)
+    changes.sort(key=lambda c: c.touched, reverse=True)
+
+    out = []
+    if epics is None:
+        out += ["WARNING: beads did not answer (bd list failed): the phases below come from files only and "
+                "may be wrong.", ""]
+    following = next_slice()
+    if changes:
+        out.append(f"RESTART FROM: {changes[0].step}")
+    elif following:
+        out.append(f"RESTART FROM: /mra-grill {following} (no change in flight: next slice of the roadmap)")
+    else:
+        out.append("RESTART FROM: nothing in flight")
+    if commands:
+        k = commands[0]
+        out.append(f"Last mra command: /{k.name} {k.args}".rstrip() + f" ({clock(k.t)}, session {k.session})")
+    for c in changes:
+        out += ["", *describe(c)]
+    if only:
+        return "\n".join(out)
+    rest = other_worktrees(set(found))
+    if rest:
+        out += ["", "## Other worktrees", *rest]
+    out += ["", "## Orchestrator"]
+    changed = (run("git", "status", "--porcelain") or "").splitlines()
+    out.append(f"- Uncommitted: {len(changed)} files" if changed else "- Uncommitted: none")
+    out += [f"  - {line}" for line in changed[:10]]
+    note = handoff()
+    if note:
+        out.append(f"- Newest handoff: {note}")
+    if changes and following:
+        out.append(f"- Next roadmap slice after this work: {following}")
+    return "\n".join(out)
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="mra-status", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("change", nargs="?")
+    parser.add_argument("--logs", action="append", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        print(status(args.change, args.logs or effort.default_logs()))
+    except effort.Refusal as exc:
+        print(f"mra-status: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

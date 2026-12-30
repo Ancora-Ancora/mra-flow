@@ -23,8 +23,9 @@ Details behind `.mra-flow/CLAUDE.md`, read when a task needs them: the full layo
 ## Tools
 
 - `.mra-flow/bin/mra-repo`: `list` prints the code repos in integration order (dependencies first); `add` declares a new one (`--ui-path` for its UI paths); `ui-paths <key>` prints a repo's UI paths; `clone` restores missing clones. Until at least one repo is declared, a SessionStart hook recommends `mra-repo add` every session, and `/mra-grill` and `/mra-propose` recommend it too before proceeding.
-- `.mra-flow/bin/mra-effort`: measures a change's effective hours per phase from the Claude Code session logs (`measure`), writes them into a roadmap (`record`) and regenerates its totals and estimate-vs-actual report (`report`).
+- `.mra-flow/bin/mra-effort`: measures a change's effective hours per phase from the Claude Code session logs (`measure`), writes them into a roadmap (`record`) and regenerates its totals and estimate-vs-actual report (`report`); `overview` prints the table of `/mra-roadmap-status`.
 - `.mra-flow/bin/mra-progress`: prints the `/mra-build` progress block (bars and hours left) from beads.
+- `.mra-flow/bin/mra-status`: prints what is in flight and the command that resumes it, from beads, the change files, the worktrees and the session logs; `/mra-status` reports it.
 
 ## Clearing before a command
 
