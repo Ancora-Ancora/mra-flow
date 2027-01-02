@@ -1,6 +1,6 @@
 {
   "name": "mra-clear",
   "version": "1.0.0",
-  "description": "mra-flow: a trailing /c on an mra-* command runs /clear first, then puts the command back in the prompt box",
+  "description": "mra-flow: a trailing /c on an mra-* command runs /clear first, then runs the command in the new conversation",
   "author": { "name": "mra-flow" }
 }

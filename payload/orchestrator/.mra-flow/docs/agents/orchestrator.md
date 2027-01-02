@@ -29,13 +29,14 @@ Details behind `.mra-flow/CLAUDE.md`, read when a task needs them: the full layo
 
 ## Clearing before a command
 
-`/mra-verify <change-id> /c` runs `/clear`, then puts `/mra-verify <change-id>` in the prompt box: press Enter to start the phase in the new conversation. The old one stays in `/resume`. It is a Claude Code mod, `.claude/skills/mra-clear/`, loaded from the project once the folder is trusted, with no question of its own.
+`/mra-verify <change-id> /c` runs `/clear`, then starts `/mra-verify <change-id>` in the new conversation at once, with no Enter in between. The old one stays in `/resume`. It is a Claude Code mod, `.claude/skills/mra-clear/`, loaded from the project once the folder is trusted, with no question of its own.
 
 - **Clears:** `roadmap`, `grill`, `propose`, `track`, `build`, `verify`, `fix`, `archive`, `drift`, `hotfix`: they start from files, beads and git.
 - **Clears nothing, runs nothing, says so:** every other `mra-*` command (update, research, prototype, explore, ...), which often continues the current conversation; and any command while a subagent is running.
+- **A refused `/clear`** runs nothing and says so. Cleared but the command does not start: it is left in the prompt box, with the reason.
 - `/c` must be the last argument. Typed while a turn runs, the command waits for the end of the turn, as any queued command does.
 - Every phase ends by giving the next command with `/c`, when that command takes it. The one exception is `/mra-explore`, which writes nothing: its `/mra-grill <topic>` goes on in the same conversation.
-- It needs Claude Code 2.1.287 or newer, in a terminal. Where the mod does not load (an older version, mods turned off, a host without a prompt box) run `/clear` by hand, then the command.
+- It needs Claude Code 2.1.287 or newer, in a terminal. Where the mod does not load (an older version, mods turned off) run `/clear` by hand, then the command.
 
 ## Spec drift
 

@@ -4,9 +4,9 @@ import { expect, mock, test } from 'claude-code/testing'
 
 const CORE = 'the command ran'
 
-type Setup = { agents?: { status: string; description: string }[]; vetoed?: boolean; noBox?: boolean }
+type Setup = { agents?: { status: string; description: string }[]; vetoed?: boolean; unstartable?: boolean }
 
-function engine(on: On, { agents = [], vetoed, noBox }: Setup = {}) {
+function engine(on: On, { agents = [], vetoed, unstartable }: Setup = {}) {
   const seen = { ran: [] as string[], filled: [] as string[], toasts: [] as string[] }
   let session = 'before'
   const clock = mock.clock(on)
@@ -15,11 +15,12 @@ function engine(on: On, { agents = [], vetoed, noBox }: Setup = {}) {
   on('command.run', (_, e) => {
     seen.ran.push(`${e.command} ${e.args}`.trim())
     if (e.command === 'clear' && !vetoed) session = 'after'
+    if (e.command !== 'clear' && unstartable) throw new Error('not startable')
     return { text: CORE }
   })
   on('prompt.fill', (_, e) => {
     seen.filled.push(e.text)
-    return { isFilled: !noBox, text: '', cursor: 0 } as never
+    return { isFilled: true, text: '', cursor: 0 } as never
   })
   on('ui.toast', (_, e) => {
     seen.toasts.push(JSON.stringify(e))
@@ -36,13 +37,13 @@ for (const [args, line] of [
   ['two words /c ', '/mra-verify two words'],
   ['/c', '/mra-verify'],
 ] as const) {
-  test(`"${args}" clears, then proposes "${line}"`, async ($, on) => {
+  test(`"${args}" clears, then runs "${line}"`, async ($, on) => {
     const { seen, clock } = engine(on)
     const { text } = await $.command.run(typed('mra-verify', args))
     expect(text).toContain(line)
     await clock.advance(10)
-    expect(seen.ran).toEqual(['clear'])
-    expect(seen.filled).toEqual([line])
+    expect(seen.ran).toEqual(['clear', line.slice(1)])
+    expect(seen.filled).toEqual([])
   })
 }
 
@@ -75,20 +76,21 @@ test('a running subagent stops it, a finished one does not', async ($, on) => {
   agents[0]!.status = 'completed'
   await $.command.run(typed('mra-build', 'x /c'))
   await clock.advance(10)
-  expect(seen.ran).toEqual(['clear'])
+  expect(seen.ran).toEqual(['clear', 'mra-build x'])
 })
 
-test('a refused /clear proposes nothing and says so', async ($, on) => {
+test('a refused /clear runs nothing and says so', async ($, on) => {
   const { seen, clock } = engine(on, { vetoed: true })
   await $.command.run(typed('mra-build', 'x /c'))
   await clock.advance(10)
-  expect(seen.filled).toEqual([])
+  expect(seen.ran).toEqual(['clear'])
   expect(seen.toasts.join()).toContain('Not cleared')
 })
 
-test('without a prompt box the command to run is told', async ($, on) => {
-  const { seen, clock } = engine(on, { noBox: true })
+test('a command that does not start is left in the prompt box', async ($, on) => {
+  const { seen, clock } = engine(on, { unstartable: true })
   await $.command.run(typed('mra-build', 'x /c'))
   await clock.advance(10)
-  expect(seen.toasts.join()).toContain('Now run /mra-build x')
+  expect(seen.filled).toEqual(['/mra-build x'])
+  expect(seen.toasts.join()).toContain('did not start')
 })
